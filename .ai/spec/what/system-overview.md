@@ -1,107 +1,72 @@
 # System Overview
 
-The **Red Hat OpenShift Fleet Agent** is an AI-powered, multi-cluster operations layer that lets platform and application teams reason about, troubleshoot, and safely act across a **fleet** of OpenShift clusters using natural language, MCP tools, and policy-bound automation.
-
-It composes:
-
-- A **fleet control plane** (hub) that registers clusters, enforces scope, and brokers credentials.
-- An **agent runtime** that orchestrates LLM reasoning, skills, and tool calls with human approval where required.
-- An **MCP gateway** that exposes fleet-scoped and per-cluster tools without giving the LLM raw unlimited API access.
-- A **console experience** (plugin and/or standalone UI) for fleet context, streaming answers, and action confirmation.
+**Fleet Agent** is the multi-cluster control-plane service for agentic and non-agentic OpenShift fleet operations. It runs on the ACM hub (or equivalent fleet management cluster) and coordinates workflows across registered OpenShift clusters.
 
 ## Behavioral Rules
 
 ### Identity and Scope
 
-1. The platform is a set of cooperating services and UI extensions. It does NOT replace OpenShift, RHACM, RHACS, or cluster-local Lightspeed; it **coordinates** them for fleet-wide intent.
+1. Fleet Agent is a **hub-scoped** service. It does not run user workloads on member clusters except via explicit, approved integration calls (ACM, GitOps, APIs).
 
-2. A **fleet** is the primary management scope: a bounded set of OpenShift clusters with shared governance, identity, and observability context. Users operate in fleet context first, then narrow to cluster(s) or namespace(s).
+2. Fleet Agent **complements** OpenShift Console (single-cluster UX) and ACM (policy, placement, observability). It must deep-link to both; it must not reimplement their primary editors.
 
-3. The platform MUST support fleets ranging from **2 clusters** to **thousands**, with graceful degradation (sampling, pagination, async jobs) when fan-out exceeds configured limits.
+3. Fleet Agent integrates **OpenShift Lightspeed** for natural-language interaction and per-cluster evidence gathering via MCP. Lightspeed scope remains per-cluster; Fleet Agent adds fleet orchestration and cross-cluster correlation.
 
-4. Every user-facing operation MUST be attributable to: authenticated identity, fleet ID, target cluster set, and agent mode. Audit records MUST be immutable and exportable.
+4. All agentic capabilities are **opt-in** at fleet scope. When disabled, only non-agentic inventory and navigation features are available.
 
-### Core Capabilities
+### Personas
 
-5. **Fleet awareness** — Answer questions that require comparing or aggregating state across clusters (e.g., "which clusters are not compliant with policy X?", "list pods in CrashLoopBackOff in production namespaces fleet-wide").
-
-6. **Version awareness** — Responses and tool availability MUST reflect each cluster's OpenShift version, enabled capabilities, and installed operators. The system MUST NOT assume a single cluster version for the fleet.
-
-7. **Topology awareness** — The system MUST understand hub/spoke (ACM), standalone clusters, HCP, managed vs self-managed, and cloud provider; topology influences routing, credentials, and safe remediation paths.
-
-8. **Governed action** — Mutating operations (create/update/delete, rollout, cordon, policy exception) MUST pass policy checks and MAY require explicit user approval based on blast radius and classification.
-
-9. **GitOps alignment** — When GitOps is the source of truth for a resource, the agent MUST prefer proposing a PR/commit or Application sync over direct API mutation unless policy allows break-glass.
-
-10. **Security context** — RHACS (or equivalent) findings MUST be injectable into troubleshooting flows so agents do not recommend changes that increase risk without surfacing violations.
-
-### User Personas
-
-| Persona | Primary goals |
-|---------|----------------|
-| Platform engineer | Fleet health, upgrades, node/machine issues, networking, storage |
-| SRE / operations | Incident triage, blast-radius analysis, runbook execution |
-| Security engineer | Policy compliance, vulnerability remediation, audit |
-| Application team | Workload health across environments (dev/stage/prod clusters) |
-| Fleet administrator | Onboarding clusters, RBAC, quotas, agent configuration |
-
-### Agent Architecture (Logical)
-
-11. A **supervisor agent** receives user intent, resolves fleet scope, selects one or more **specialized agents** (Kubernetes core, networking, GitOps, security, upgrade, provisioning), and merges results into a coherent response.
-
-12. Specialized agents use a **Reason + Act** loop: LLM plans → MCP tools execute → results fed back until answer or iteration limit. See `what/agent-modes.md`.
-
-13. Agents MUST NOT hold long-lived cluster admin credentials in prompts or logs. Credentials are brokered per request via the connectivity layer. See `what/security.md`.
+5. Supported personas: **Platform SRE**, **Application Platform Engineer**, **Security/Compliance Officer**, **Support Engineer**. Each persona has RBAC-scoped workflow catalogs and tool permissions.
 
 ### Deployment Models
 
-14. **Hub-hosted** — Primary deployment: agent runtime and MCP gateway run on a designated hub cluster (often the RHACM hub or a dedicated management cluster).
+6. Supported cluster types: self-managed OpenShift, Red Hat OpenShift on AWS (ROSA), Azure Red Hat OpenShift (ARO), and other managed OpenShift offerings in the support matrix.
 
-15. **Cluster-local augmentation** — Optional: per-spoke Lightspeed/MCP for deep single-cluster diagnostics; fleet agent delegates when query is single-cluster scoped.
+7. Supported topologies: single-cluster hub, standard multi-cluster, **Hosted Control Planes (HCP)** management and hosted clusters, and mixed fleets.
 
-16. **Disconnected / air-gapped** — All features MUST work without public internet when LLM and image registries are reachable inside the customer environment.
+8. Supported version policy: multiple concurrent OpenShift minor versions in one fleet; every plan step MUST declare `min_compatible_version` and `target_version`.
 
-17. **Multi-tenant** — Fleet boundaries MUST isolate data, conversations, credentials, and quotas per tenant where the hub serves multiple business units.
+9. **Disconnected** operation: all features work without public internet when Lightspeed and LLM endpoints are reachable on-cluster or via customer proxy.
 
-### Relationship to OpenShift Lightspeed
+10. **FIPS**: cryptographic modules and TLS profiles align with OpenShift FIPS guidance on hub and spokes.
 
-18. Where OpenShift Lightspeed (OLS) is installed on a cluster, the fleet agent MAY delegate single-cluster Q&A to OLS APIs rather than duplicating RAG/tool stacks.
+### Landing Zones
 
-19. Fleet-wide RAG MUST index fleet-specific knowledge (runbooks, standards, ACM policies) in addition to version-scoped OpenShift product docs per cluster.
+11. A **landing zone** is a named fleet partition with: allowed version sets, mandatory OLM operators, ACM policy bundles, network baseline labels, and change-window calendars.
 
-20. Tool approval semantics from OLS (`never` / `always` / `tool_annotations`) MUST be honored for delegated calls and extended for fleet-scoped tools. See `what/tools.md`.
+12. Workflows default scope to the operator's authorized landing zone(s). Expanding scope requires elevated RBAC and explicit UI confirmation.
 
-## Configuration Surface (Top-Level)
+### Non-Agentic Baseline
+
+13. With agents disabled, Fleet Agent MUST still provide: cluster inventory, health aggregation, landing-zone filters, and deep links to Console/ACM resources.
+
+## Configuration Surface
 
 | Section | Purpose |
 |---------|---------|
-| `fleet_config` | Fleet identity, hub reference, membership sources, limits |
-| `agent_config` | LLM providers, modes, iteration caps, skills directory |
-| `mcp_gateway` | MCP servers, toolsets, filtering, timeouts |
-| `connectivity` | Spoke access: kubeconfig secrets, proxy, managed-cloud identity |
-| `governance` | Policy engines, GitOps repos, approval rules |
-| `integrations` | RHACM, RHACS, observability endpoints |
-| `security` | TLS, FIPS, redaction, audit sinks |
-| `ui_config` | Console plugin, branding, feature flags |
+| `fleet.hub_cluster` | Hub API endpoint and credentials reference |
+| `fleet.agentic_enabled` | Master switch for agent features |
+| `fleet.default_mode` | `advise` \| `propose` \| `execute` (max mode allowed) |
+| `fleet.landing_zones[]` | Zone definitions and inherited baselines |
+| `lightspeed.endpoint` | Lightspeed service URL on hub |
+| `acm.integration` | ACM API/placement/policy endpoints |
+| `transcripts.retention_days` | Audit retention |
+| `approval.policy_gate` | ACM policy evaluation before execute |
 
 ## Constraints
 
-1. **No silent cross-tenant access.** Cluster credentials and conversation history MUST NOT leak across fleet tenants.
+1. **No silent mutation** — Execute mode never applies changes without recorded human approval (except `[PLANNED: FA-0100]` policy-auto-remediate for labeled non-prod zones).
 
-2. **Fail closed on authZ.** If RBAC or policy evaluation cannot complete, the operation MUST be denied, not attempted with elevated defaults.
+2. **Git source of truth** — GitOps changes flow through OpenShift GitOps Applications, not Fleet Agent internal stores.
 
-3. **Explicit cluster targeting for mutations.** Fleet-wide mutating tools MUST require either an explicit cluster list from the user or a policy-approved placement rule; the LLM MUST NOT invent cluster targets.
+3. **Version honesty** — Advice for version N must not use RAG or tools scoped only to version M without explicit labeling.
 
-4. **Version-safe APIs.** Tools MUST use capability negotiation (OpenShift/Kubernetes API discovery, operator presence checks) before calling version-specific endpoints.
-
-5. **Operator-optional.** Core read-only fleet inventory MUST work with hub + Kubernetes API only; enhanced features activate when RHACM, RHACS, GitOps, or other operators are detected.
+4. **Hub failure isolation** — Member cluster workloads continue if Fleet Agent is unavailable.
 
 ## Planned Changes
 
 | Key | Summary |
 |-----|---------|
-| FLEET-100 | Autonomous remediation playbooks with policy-as-code guardrails |
-| FLEET-101 | Natural-language fleet provisioning (day-0/1 bootstrap) |
-| FLEET-102 | Cost and capacity optimization recommendations across clouds |
-| FLEET-103 | Integration with Red Hat Insights fleet recommendations |
-| FLEET-104 | MCP catalog operator for curated tool lifecycle |
+| FA-0100 | Optional auto-remediate for labeled dev landing zones |
+| FA-0200 | Cross-hub federation for very large estates |
+| FA-0300 | Embedded evaluation harness for plan quality |

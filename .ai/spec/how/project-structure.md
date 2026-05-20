@@ -1,97 +1,53 @@
 # Project Structure
 
-Target repository layout for the OpenShift Fleet Agent platform (reference architecture; adjust when implementation repo is chosen).
+Proposed implementation layout (Technology Preview).
 
 ## Components
 
 ```
-openshift-fleet-agent/
-├── .ai/spec/                    # This specification tree
-├── api/                         # OpenAPI + generated types
-├── cmd/
-│   ├── fleet-agent/             # Main API + query server
-│   ├── mcp-gateway/             # MCP aggregation sidecar (may be embedded)
-│   └── membership-sync/         # Cron/controller for fleet registry
-├── internal/
-│   ├── fleetregistry/           # Fleet + cluster CRD/client
-│   ├── connectivity/            # Spoke credential broker
-│   ├── orchestrator/            # Supervisor + agent registry
-│   ├── agents/                  # Specialized agent implementations
-│   ├── query/                   # Pipeline stages, fan-out, aggregation
-│   ├── mcp/                     # MCP client, filtering, approval
-│   ├── governance/              # Policy + GitOps pre-flight
-│   ├── integrations/            # ACM, ACS, OLS, GitOps adapters
-│   ├── llm/                     # Provider abstraction
-│   ├── conversation/            # History store
-│   ├── audit/                   # Immutable change records
-│   └── observability/           # Metrics, logging
-├── deploy/
-│   ├── helm/                    # Hub install chart
-│   ├── olm/                     # Operator bundle (optional)
-│   └── console-plugin/          # Console integration assets
-├── config/
-│   └── fleet-agent.yaml         # Example configuration
-└── docs/
+fleet-agent/
+├── operator/              # OLM bundle, FleetAgent CRD, hub deployment
+├── control-plane/         # API server, workflow engine, inventory syncer
+├── worker/                # Async execute workers, wave coordinator
+├── ui-plugin/             # ACM console dynamic plugin (opt-in Fleet views)
+├── skills/                # Signed playbook bundles (YAML + prompts)
+└── charts/                # Hub install overlays (disconnected mirrors)
 ```
 
-## Layer Responsibilities
+## Hub Deployment
 
-| Layer | Responsibility |
-|-------|----------------|
-| `cmd/fleet-agent` | HTTP API, DI wiring, graceful shutdown |
-| `internal/orchestrator` | Mode enforcement, agent routing, iteration control |
-| `internal/query` | Scope resolution, async jobs, aggregation strategies |
-| `internal/mcp` | Tool gather, execute, approve, truncate |
-| `internal/connectivity` | Per-cluster REST config, token exchange, timeouts |
-| `internal/fleetregistry` | Membership sync, capability profiles, cluster sets |
-| `internal/governance` | Policy engine adapters, GitOps detector |
-| `internal/integrations` | Optional operator clients |
-| `deploy/` | Hub-first install; spokes agentless by default |
+1. **Operator** installs on ACM hub namespace `fleet-agent-system`.
 
-## Startup Sequence
+2. **Control plane** Deployment: 2+ replicas, exposes aggregated API via kube-aggregator.
 
-1. Load configuration (`FLEET_AGENT_CONFIG` path).
-2. Initialize observability (metrics, logging).
-3. Connect conversation store (PostgreSQL or memory for dev).
-4. Initialize fleet registry; run blocking membership sync if `sync_on_startup=true`.
-5. Initialize LLM provider registry; verify readiness probe target.
-6. Initialize MCP gateway connections (lazy per server acceptable).
-7. Register specialized agents from config.
-8. Start HTTP server; mark ready when registry + LLM + store pass `/readyz`.
+3. **Worker** Deployment: Job/CronJob for sync; long-running execute via workflow queue.
 
-## Extension Points
+4. **PostgreSQL** (or reuse ACM observability DB with separate schema): plans, proposals, transcripts.
 
-| Extend | Mechanism |
-|--------|-----------|
-| New specialized agent | Register in `agent_config.supervisor.agents[]` + implement `Agent` interface |
-| New MCP server | `mcp_gateway.servers[]` |
-| New membership source | `fleetregistry.Source` plugin |
-| New policy engine | `governance.Engine` adapter |
-| New aggregation strategy | `query.Aggregator` registry |
+## CRDs
 
-## Deployment Topology
+| CRD | Controller |
+|-----|------------|
+| `FleetAgent` | Enable features, Lightspeed URL, landing zones |
+| `FleetWorkflow` | User-facing workflow instance |
+| `WorkflowTemplate` | `[PLANNED]` Admin skill templates |
 
-**Default (hub-only spokes):**
+## UI Plugin
 
-```
-┌─────────────────────────────────────────────┐
-│  Hub cluster (ACM / management)             │
-│  ┌─────────────┐  ┌──────────────┐          │
-│  │ Console     │  │ fleet-agent  │          │
-│  │ plugin      │──│ + mcp-gateway│          │
-│  └─────────────┘  └──────┬───────┘          │
-│                          │ delegated API    │
-└──────────────────────────┼──────────────────┘
-           ┌───────────────┼───────────────┐
-           ▼               ▼               ▼
-      Spoke A          Spoke B         Spoke C
-   (optional OLS)   (optional OLS)  (managed ROSA)
-```
+5. Dynamic plugin registered in ACM Console plugin registry; routes under `/fleet-agent/*`.
 
-**Optional spoke-local OLS** — Console on hub delegates single-cluster deep dives to spoke OLS via connectivity layer.
+6. Does not modify core OpenShift Console binary; optional **deep link extension** registers fleet context handoff.
 
-## Related what/ Specs
+## Multi-Repo Strategy
 
-- Boundaries: `what/system-overview.md`
-- Fleet data: `what/fleet-model.md`
-- API surface: `what/api.md`
+| Repo | Contents |
+|------|----------|
+| `fleet-agent-operator` | CRDs, RBAC, OLM |
+| `fleet-agent` | Control plane + worker Go code |
+| `fleet-agent-ui` | PatternFly React plugin |
+| `fleet-agent-skills` | Versioned skill bundles |
+
+## Constraints
+
+- No member-cluster DaemonSet in TP1; hub-pull model only.
+- Skills signed in CI; embedded hashes in operator bundle.
