@@ -1,4 +1,4 @@
-# OpenShift Multi-Cluster Agentic — Product Documentation
+# OpenShift Fleet Intelligence
 
 Product discovery artifacts for **Red Hat OpenShift Fleet Intelligence**: fleet-scoped, opt-in agentic operations across the OpenShift estate.
 
