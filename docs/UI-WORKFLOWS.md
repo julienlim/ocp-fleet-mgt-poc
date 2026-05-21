@@ -1,248 +1,303 @@
-# UI Workflows and Trigger Points
+# UI Workflows: Fleet Intelligence (Agent-First, Opt-In)
 
-**Product:** Fleet Agent  
-**UX principle:** Agent-first, opt-in, complementary to OpenShift Console and ACM  
-**Primary surface:** ACM dynamic plugin (`/fleet-agent/*`) with Console deep links
+**Principle:** AI generates **plans and proposals**; humans approve; RHACM / OpenShift GitOps / OpenShift Pipelines execute. Fleet Intelligence is a **complementary** layer to the OpenShift Console and RHACM—not a replacement.
 
 ---
 
-## Design Tenets
+## Entry Points & Surfaces
 
-1. **Plans before buttons** — Default UX shows AI-generated plan; actions are secondary and labeled by risk.
-2. **Same data, two speeds** — Non-agentic tables and filters always available; agent panel is collapsible.
-3. **Never trap the user** — Every agent view links to authoritative Console/ACM screen.
-4. **Scope is visible** — Landing zone, cluster list, mode badge (Advise / Propose / Execute) pinned in header.
-
----
-
-## Entry Points (Where Users Start)
-
-| Entry | Surface | Default mode | User intent |
-|-------|---------|--------------|-------------|
-| E1 | ACM → **Fleet overview** | Non-agentic | Fleet health at a glance |
-| E2 | ACM → **Fleet Agent** nav item | Advise | Operate with optional agent |
-| E3 | Console → **Send to Fleet** (context menu) | Advise | Escalate single-cluster issue to fleet |
-| E4 | ACM → **Governance** policy violation | Propose | Fix policy drift at scale |
-| E5 | ACM → **Applications** GitOps degraded | Propose | Remediate drift |
-| E6 | Alert notification (ACM observability) | Advise → Propose | Incident response |
-| E7 | Fleet Agent → **Ask fleet** (NL) | Advise | Open-ended question |
-| E8 | Admin → **FleetAgent** CR settings | — | Enable/disable agentic features |
+| Surface | Role | Agentic default |
+|---------|------|-----------------|
+| **RHACM Fleet perspective** | Primary fleet home: inventory, policy, placement | Off; "Ask Fleet" opt-in |
+| **OpenShift Console plugin** | Cluster-local deep link → fleet context | Off; "Escalate to fleet" |
+| **Fleet Intelligence hub** | Plans, approvals, audit, settings | User-enabled |
+| **Notifications** (webhook, ITSM) | Async plan ready / approval needed | N/A |
 
 ---
 
-## Core UI Regions
+## Global UX Patterns
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ [Landing zone ▼] [Mode: Advise ▼] [Agent ● off/on]        │
-├──────────────┬──────────────────────────────────────────────┤
-│ Inventory    │  Agent workspace                             │
-│ (matrix)     │  ┌─ Plan ─────────────────────────────────┐  │
-│              │  │ Steps · Evidence · Risks · Rollback   │  │
-│ Filters:     │  └───────────────────────────────────────┘  │
-│ version,     │  [Approve] [Export] [Open in Console]      │
-│ topology,    │  Chat / refinements (Lightspeed-backed)    │
-│ HCP, zone    │                                              │
-└──────────────┴──────────────────────────────────────────────┘
-```
+### Plan card (atomic UI unit)
+
+Every agentic output renders as a **Plan Card**:
+
+1. **Summary** — intent, blast radius, affected clusters
+2. **Evidence** — alerts, metrics, diffs, ACS violations, GitOps sync status
+3. **Steps** — ordered actions with simulation status per step
+4. **Policy check** — pass/fail against customer policySets
+5. **Actions** — Approve, Edit, Reject, Simulate, Export audit pack
+
+### Modes (user-visible)
+
+| Mode | Behavior |
+|------|----------|
+| **Observe** | Read-only correlation and reports |
+| **Plan** | Generates proposals; no mutations |
+| **Execute** | Runs approved steps via integrated controllers |
+
+Administrators enable modes per `FleetIntent` CR or RHACM policy.
 
 ---
 
 ## Workflow Catalog
 
-### W1 — Fleet Overview (Non-Agentic)
+### 1. Fleet onboarding (non-agentic + optional agent)
 
-**Trigger:** E1, daily login  
-**Steps:** View health matrix → filter → click cluster → Console/ACM  
-**Agent:** Off  
-**Outcome:** Orientation; no plan generated
+**Trigger:** First RHACM hub install; admin opens Fleet Intelligence setup wizard.
 
----
+| Step | UI | Agentic |
+|------|-----|---------|
+| Connect managed clusters | RHACM import UI | Off |
+| Define ClusterSets / placement | RHACM governance | Off |
+| Map landing zones | Label wizard (zone, compliance, connectivity) | Optional: agent suggests label schema from existing policies |
+| Enable Fleet Intelligence | Toggle + policy profile selection | Off |
+| Enable agents | Separate opt-in with legal/audit acknowledgement | On |
 
-### W2 — Ask Fleet (Agent-First Advise)
-
-**Triggers:** E2, E7, E3 (with cluster context prefilled)  
-**Flow:**
-
-1. User enters NL or selects quick prompt (*"Which clusters block upgrade to 4.17?"*).
-2. System creates `FleetWorkflow` (mode: advise).
-3. **Planning** stream fills Plan panel (steps + evidence).
-4. User refines in chat (*"Limit to production-east"*) → plan revision.
-5. Optional: **Promote to Propose** (requires RBAC + fleet allows propose).
-
-**Approval:** None for advise  
-**Exit:** Export plan, copy link, or open evidence in Console
+**Exit:** Fleet fabric dashboard populated.
 
 ---
 
-### W3 — Upgrade Readiness
+### 2. Fleet health at a glance (non-agentic)
 
-**Triggers:** ACM cluster list → **Check upgrade readiness**; E7 template; scheduled report `[PLANNED]`
+**Trigger:** Daily operator login; RHACM "Fleet" nav.
 
-| Phase | UI | Agent output |
-|-------|-----|--------------|
-| Scope | Select landing zone + target version | — |
-| Plan | Blocker table per cluster | Steps: operators, CV, storage, HCP |
-| Propose | **Create wave proposal** button | Ordered waves, maintenance hints |
-| Execute | Wave progress bar (Execute mode only) | Per-cluster status chips |
+- Heatmap: version, health, compliance, sync status
+- Filters: landing zone, cloud, HCP vs traditional, disconnected
+- Drill-down → cluster in OpenShift Console or RHACM
 
-**Trigger points:** cluster row action, zone header action, API schedule
+**Agent trigger (opt-in):** "Explain degradation in EU production" → Plan Card with correlated incidents.
 
 ---
 
-### W4 — Incident Triage
+### 3. Installation & bootstrap (guided + agent plan)
 
-**Triggers:** E6 alert click; E3 from Console (resource attached); PagerDuty webhook `[PLANNED]`
+**Triggers:**
 
-| Phase | UI | Agent output |
-|-------|-----|--------------|
-| Triage | Alert context sidebar | Correlated clusters ranked |
-| Investigate | Evidence cards (events, logs, metrics) | Root-cause hypothesis |
-| Propose | Remediation diff preview | Mutations list |
-| Execute | Step-by-step with pause | Rollback banner visible |
+- Admin clicks **Add clusters** (RHACM)
+- Agent trigger: "Plan install for 3 HCP clusters in zone-B"
 
-**Console handoff:** Evidence card → opens exact resource YAML/logs tab
-
----
-
-### W5 — GitOps Drift Remediation
-
-**Triggers:** E5; fleet matrix "GitOps degraded" column
-
-| Phase | UI | Agent output |
-|-------|-----|--------------|
-| Detect | Application list across fleet | Drift summary |
-| Propose | Sync vs rollback choice per app | Git revision diff preview |
-| Execute | Approved sync only | Argo CD health poll |
-
-**Constraint:** Execute disabled if Git source unreachable
+| Phase | UI flow |
+|-------|---------|
+| Requirements | Form: topology, version, size, zone, compliance profile |
+| Preflight | Policy + quota + DNS + cert checks |
+| Plan review | Agent-generated install plan (steps, timelines, dependencies) |
+| Approval | Change-advisory integration (optional maintenance ticket ID) |
+| Execute | Progress via RHACM / installer hooks |
+| Verify | Post-install health checklist |
 
 ---
 
-### W6 — Pipeline Failure Analysis
+### 4. Fleet upgrade waves (agent-first plan)
 
-**Triggers:** Pipeline health widget; NL *"Failed pipelines last 24h"*
+**Triggers:**
 
-**Flow:** Aggregate failures → cluster grouping → proposed fix category → link to PipelineRun in Console
+- Scheduled maintenance window opens
+- Alert: `ClusterVersionUpgradeable=False` on multiple clusters
+- User: "Prepare upgrade 4.17 → 4.18 for APAC ClusterSet"
 
----
-
-### W7 — Security / Policy Posture
-
-**Triggers:** E4; governance dashboard **Fleet fix proposal**
-
-| Phase | UI | Agent output |
-|-------|-----|--------------|
-| Assess | Policy violation heatmap | Compliance plan |
-| Propose | Exception vs fix paths | ACM policy patch preview |
-| Execute | Dual approval in production zones | Policy apply status |
-
----
-
-### W8 — HCP Lifecycle
-
-**Triggers:** Inventory filter topology=HCP; management cluster context
-
-**Flow:** Hosted cluster list → control plane / node pool checks → upgrade or repair proposal with HCP-specific rollback narrative
-
-**Guard:** UI hides generic node drain suggestions for control-plane namespaces
+| Step | UI |
+|------|-----|
+| Readiness scan | Table per cluster: CV, operators, PDB, GitOps, ACS |
+| Wave designer | Drag clusters into waves; agent proposes optimal grouping |
+| Simulation | Dry-run failures surfaced per cluster |
+| Approval | Per-wave or single fleet approval (role-gated) |
+| Execute | Live progress; auto-pause on policy breach |
+| Rollback offer | One-click rollback plan if canary wave fails |
 
 ---
 
-### W9 — Install / Import Validation
+### 5. Troubleshooting war room (agent-first)
 
-**Triggers:** **Add cluster** wizard final step; pre-import API check
+**Triggers:**
 
-**Flow:** Readiness checklist → fix items as links → import confirmation (non-agentic confirm button)
+- PagerDuty / alert webhook → Fleet Intelligence incident
+- User pastes error / uploads alert YAML
+- Console "Escalate to fleet" from cluster Events page
+- ACS critical violation on multiple clusters
+
+| Step | UI |
+|------|-----|
+| Incident shell | Timeline, affected clusters, linked alerts |
+| Investigate | Agent gathers logs/events/metrics/mesh state (read-only until approved) |
+| Hypothesis rank | Plan Card with ranked root causes |
+| Remediation plan | Steps: GitOps revert, scale, patch policy, pipeline rerun |
+| Approve & execute | Staged execution with per-step verification |
+| Postmortem | Export transcript + evidence pack |
+
+**TROUBLESHOOTING mode** (Lightspeed-aligned): higher tool iteration cap; mandatory evidence attachments.
 
 ---
 
-### W10 — Decommission
+### 6. GitOps fleet coordination (plan → execute)
 
-**Triggers:** Cluster detach menu (admin)
+**Triggers:**
 
-**Flow:** Advise-only checklist default → execute behind strict RBAC and dual approval
+- ApplicationSet sync failure across N clusters
+- User: "Promote checkout-service v2.4 canary → prod fleet"
+
+| Step | UI |
+|------|-----|
+| Fleet app map | ApplicationSets × clusters matrix |
+| Diff preview | Manifest diff per cluster |
+| Canary plan | Agent proposes wave order + sync windows |
+| Approval | GitOps maintainers approve |
+| Execute | Trigger sync / rollback via OpenShift GitOps API |
+| Verify | Health checks + mesh traffic validation |
 
 ---
 
-## Mode Transitions in UI
+### 7. Pipeline operations (plan → execute)
 
-```
-┌─────────┐   Promote (RBAC)   ┌─────────┐   Approve + Execute   ┌──────────┐
-│ Advise  │ ─────────────────► │ Propose │ ─────────────────────► │ Execute  │
-│  Plan   │                    │ + diffs │                        │  Steps   │
-└─────────┘                    └─────────┘                        └──────────┘
-     ▲                              │ deny                               │
-     └──────── revise NL ───────────┘                                  │
-     └──────────────────── rollback wizard ◄───────────────────────────┘
-```
+**Triggers:**
 
-- **Promote** button visible only if `fleet.default_mode >= propose`.
-- **Execute** button visible only on approved proposals and `execute` RBAC.
-- Mode badge always visible; clicking shows what each mode allows.
+- PipelineRun failure correlated on multiple clusters
+- User: "Retry failed security scans fleet-wide"
+
+- Fleet PipelineRun table
+- Agent correlates failure (quota, SCC, storage class drift)
+- Plan: fix underlying policy + rerun pipelines
+- Approval → OpenShift Pipelines execution
+
+---
+
+### 8. Security & compliance remediation (governed agent)
+
+**Triggers:**
+
+- ACS violation dashboard threshold
+- Compliance scan job failure (PCI/HIPAA profile)
+- Audit finding linked to cluster label
+
+| Step | UI |
+|------|-----|
+| Violation context | ACS + RHACM policy side-by-side |
+| Remediation plan | Namespace-scoped fixes; no cluster-wide deny-by-default |
+| Policy simulation | Kyverno/Gatekeeper/RHACM policy dry-run |
+| Approval | Security officer role required |
+| Evidence pack | PDF/JSON export for auditors |
+
+---
+
+### 9. Autoscaling & capacity (plan)
+
+**Triggers:**
+
+- Capacity alert: pending pods fleet-wide
+- Scheduled review (monthly)
+- User: "Right-size node pools for HCP fleet"
+
+- Heatmap utilization per ClusterSet
+- Agent plan: MachineSet / node pool / HPA adjustments
+- Zero-downtime constraints highlighted
+- Approval → RHACM placement or MachineSet patch
+
+---
+
+### 10. Service Mesh fleet operations (plan)
+
+**Triggers:**
+
+- mTLS strict drift detected
+- Latency SLO breach multi-region
+- User: "Diagnose east-west traffic failures"
+
+- Mesh topology view (federation links)
+- Agent correlates certs, gateways, telemetry
+- Plan: staged VirtualService / PeerAuthentication fixes
+
+---
+
+### 11. Cluster lifecycle (hibernate, move, decommission)
+
+**Triggers:**
+
+- Cost optimization schedule
+- Cluster end-of-life label applied
+
+- Non-agentic checklist wizard
+- Optional agent plan for workload evacuation order
+- Approval gates for decommission (regulatory hold support)
+
+---
+
+### 12. Disconnected / air-gapped operations (non-agentic core)
+
+**Triggers:**
+
+- Mirror sync completed (admin notification)
+- RAG bundle version bump available
+
+- Offline fleet dashboard (no external deps)
+- Local model indicator + corpus version
+- Agent plans use only on-cluster tools and mirrored docs
+
+---
+
+### 13. Settings, policy, and audit (admin)
+
+**Triggers:**
+
+- Security team quarterly review
+- Enable/disable agentic features
+
+- Policy profile editor (auto-approve allow-list, blast radius caps)
+- Role bindings for Plan Approve vs Execute
+- Audit log viewer + SIEM export
+- Quota (agent hours, tokens)
 
 ---
 
 ## Trigger Point Matrix
 
-| ID | Location | Control | Event | Workflow |
-|----|----------|---------|-------|----------|
-| T-01 | ACM Fleet overview | Button | "Ask fleet" | W2 |
-| T-02 | ACM cluster row | Kebab | "Fleet actions…" | W3, W4, W9 |
-| T-03 | ACM zone header | Button | "Zone upgrade plan" | W3 |
-| T-04 | Console resource | Context | "Analyze in Fleet Agent" | W2, W4 |
-| T-05 | ACM Alert | Click | "Triage in Fleet" | W4 |
-| T-06 | ACM Application | Badge click | "Drift proposal" | W5 |
-| T-07 | ACM Governance | Violation row | "Fleet remediation" | W7 |
-| T-08 | Fleet Agent CR | Toggle | `agentic_enabled` | Global |
-| T-09 | API / Webhook | POST | Alert payload | W4 |
-| T-10 | Cron | Schedule | `[PLANNED]` digest | W3 advise |
+| Source | Event | Default mode | Result |
+|--------|-------|--------------|--------|
+| Alert webhook | Critical alert ≥3 clusters | Observe → Plan | Incident + Plan Card |
+| RHACM policy | Violation | Observe | Compliance row + optional plan |
+| Scheduled job | Upgrade window | Plan | Upgrade wave draft |
+| User chat | Natural language request | Plan (if agent on) | Plan Card |
+| Console escalation | Cluster issue | Plan | Fleet-correlated incident |
+| GitOps controller | SyncFailed | Observe | Fleet app matrix highlight |
+| ACS | High severity | Observe → Plan | Security remediation draft |
+| Pipeline | Run failed | Observe | Pipeline correlation view |
+| Compliance scan | Fail | Plan | Remediation plan |
+| Admin | Enable agent | N/A | Audit acknowledgement |
 
 ---
 
-## Opt-In and Fallback UX
+## Roles & Permissions (UX gating)
 
-| Setting | UI behavior |
-|---------|-------------|
-| `agentic_enabled=false` | Hide agent panel; inventory + manual links only (W1) |
-| User lacks `execute` RBAC | Execute buttons hidden; export proposal only |
-| Lightspeed unavailable | NL bar disabled; form-based workflow launcher shown |
-| Member cluster down | Banner on affected rows; plan steps marked skipped |
-
-**First-time enable:** Admin wizard — choose default mode (Advise), select pilot landing zone, acknowledge audit retention.
-
----
-
-## Complementary Navigation Map
-
-| Fleet Agent view | Opens in |
-|------------------|----------|
-| Cluster detail | ACM cluster details |
-| Namespace workload | OpenShift Console workloads |
-| Application drift | OpenShift GitOps UI |
-| Pipeline failure | Console PipelineRun |
-| Policy violation | ACM Governance |
-| Single-cluster chat | OpenShift Lightspeed panel |
+| Role | Observe | Plan | Approve | Execute |
+|------|---------|------|---------|---------|
+| Fleet viewer | ✓ | | | |
+| Fleet operator | ✓ | ✓ | | |
+| Fleet approver | ✓ | ✓ | ✓ | |
+| Fleet admin | ✓ | ✓ | ✓ | ✓ |
+| Security officer | ✓ | ✓ | ✓ (security plans) | |
+| Auditor | ✓ (audit only) | | | |
 
 ---
 
-## Notification Patterns
+## Complementary Navigation (no silos)
 
-| Event | Channel |
-|-------|---------|
-| Plan ready | In-app toast + optional email |
-| Approval required | In-app + ACM notification `[PLANNED]` |
-| Wave complete | Fleet overview badge |
-| Policy deny | Inline with violation list |
+```
+OpenShift Console (cluster) ←→ Fleet Intelligence ←→ RHACM (governance)
+         ↑                           ↑                      ↑
+    Local resources            Plan Cards            Policy / placement
+```
 
----
-
-## Accessibility and Operator Trust
-
-- Plans exportable as Markdown/PDF for change advisory boards.
-- Every execute step shows **who approved** and **policy snapshot version**.
-- "Why this step?" expands to evidence and skill version.
+Every Plan Card links to **RHACM policy**, **OpenShift GitOps application**, and **Console resource** where applicable.
 
 ---
 
-*Complements `docs/PRFAQ.md`, `docs/REQUIREMENTS.md`, and `.ai/spec/`.*
+## Empty & disabled states
+
+| State | UX |
+|-------|-----|
+| Agents disabled | Full fleet dashboards; "Enable agents" CTA for admins only |
+| Insufficient RBAC | Explain missing ClusterRole; link to admin |
+| Air-gapped | Banner: local inference + corpus version |
+| Policy blocked | Plan Card shows deny reason; suggest manual runbook link |
+
+---
+
+*End of UI Workflows*

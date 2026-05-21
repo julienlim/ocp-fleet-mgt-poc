@@ -1,16 +1,24 @@
 # Architecture Specifications (how/)
 
-HOW Fleet Agent is structured today — modules, data stores, integration adapters.
+These specs describe **HOW** Fleet Intelligence is structured — module boundaries, data flow, design patterns, and implementation decisions. Update when code changes.
 
 ## Spec Index
 
 | Spec | Description |
 |------|-------------|
-| [project-structure.md](project-structure.md) | Repos, services, operators, UI plugin layout |
-| [integrations.md](integrations.md) | ACM, Console, Lightspeed, GitOps, Pipelines, OLM adapters |
-| [workflow-runtime.md](workflow-runtime.md) | Plan store, orchestrator, approval queue, workers |
-| [data-model.md](data-model.md) | Cluster, landing zone, plan/proposal schemas |
+| [project-structure.md](project-structure.md) | Directory layout, components, startup sequence |
+| [fleet-hub.md](fleet-hub.md) | Hub deployment on RHACM, CRDs, operators |
+| [agent-orchestration.md](agent-orchestration.md) | Plan engine, skills, MCP tools, Lightspeed integration |
+| [execution-adapters.md](execution-adapters.md) | RHACM, GitOps, Pipelines execution paths |
+| [data-plane.md](data-plane.md) | Inventory cache, event ingestion, audit store |
+| [ui-integration.md](ui-integration.md) | Console plugin, RHACM perspective, Plan Card API |
 
-## Usage
+## When to Read These
 
-Navigate and extend the codebase using these as maps. When behavior changes, update matching `what/` spec first.
+- **Navigating the codebase**: Start with `project-structure.md`.
+- **Modifying a subsystem**: Read the relevant `how/` spec first.
+- **Debugging**: Follow data-flow sections for request tracing.
+
+## Relationship to what/ Specs
+
+[`what/` specs](../what/README.md) define behavioral contracts. `how/` specs describe the implementation. On divergence, update `how/` to match `what/` unless the behavior itself is changing.

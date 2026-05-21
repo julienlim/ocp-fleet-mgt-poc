@@ -1,72 +1,101 @@
 # System Overview
 
-**Fleet Agent** is the multi-cluster control-plane service for agentic and non-agentic OpenShift fleet operations. It runs on the ACM hub (or equivalent fleet management cluster) and coordinates workflows across registered OpenShift clusters.
+Red Hat OpenShift Fleet Intelligence (OFI) is a **fleet-scoped operational layer** for multi-cluster OpenShift estates. It correlates inventory and signals across clusters, produces **policy-governed plans and proposals** (opt-in agentic workflows), and integrates execution with RHACM, OpenShift GitOps, and OpenShift Pipelines.
 
 ## Behavioral Rules
 
 ### Identity and Scope
 
-1. Fleet Agent is a **hub-scoped** service. It does not run user workloads on member clusters except via explicit, approved integration calls (ACM, GitOps, APIs).
+1. Fleet Intelligence is a **fleet control service** deployed on the management hub (RHACM) or a dedicated fleet namespace. It does NOT replace RHACM, the OpenShift Console, OpenShift GitOps controllers, or OpenShift Lightspeed—it extends them.
 
-2. Fleet Agent **complements** OpenShift Console (single-cluster UX) and ACM (policy, placement, observability). It must deep-link to both; it must not reimplement their primary editors.
+2. The service supports **self-managed and managed** OpenShift (ROSA, OSD), **traditional and Hosted Control Planes**, and **multi-version fleets** within the supported upgrade skew matrix.
 
-3. Fleet Agent integrates **OpenShift Lightspeed** for natural-language interaction and per-cluster evidence gathering via MCP. Lightspeed scope remains per-cluster; Fleet Agent adds fleet orchestration and cross-cluster correlation.
+3. All REST APIs are versioned under `/api/fleet-intelligence/v1`. Health and metrics endpoints are unversioned.
 
-4. All agentic capabilities are **opt-in** at fleet scope. When disabled, only non-agentic inventory and navigation features are available.
+4. **Non-agentic** fleet operations (inventory, dashboards, guided wizards) MUST function with `agentic.enabled: false`.
 
-### Personas
+### Fleet Fabric
 
-5. Supported personas: **Platform SRE**, **Application Platform Engineer**, **Security/Compliance Officer**, **Support Engineer**. Each persona has RBAC-scoped workflow catalogs and tool permissions.
+5. Fleet inventory is sourced from RHACM `ManagedCluster`, `ManagedClusterSet`, placement rules, and optional cluster inventory API signals.
 
-### Deployment Models
+6. Each cluster record includes: name, displayName, version, topology type, connectivity mode (connected, disconnected, air-gapped), landing-zone labels, compliance profile, and last-sync timestamps.
 
-6. Supported cluster types: self-managed OpenShift, Red Hat OpenShift on AWS (ROSA), Azure Red Hat OpenShift (ARO), and other managed OpenShift offerings in the support matrix.
+7. Users see only clusters permitted by Kubernetes RBAC and RHACM policies. Cross-tenant leakage is forbidden.
 
-7. Supported topologies: single-cluster hub, standard multi-cluster, **Hosted Control Planes (HCP)** management and hosted clusters, and mixed fleets.
+### Agentic Operations (Opt-In)
 
-8. Supported version policy: multiple concurrent OpenShift minor versions in one fleet; every plan step MUST declare `min_compatible_version` and `target_version`.
+8. When `agentic.enabled` is true, the service may run bounded agent loops (observe → hypothesize → plan → simulate → approval → execute → verify).
 
-9. **Disconnected** operation: all features work without public internet when Lightspeed and LLM endpoints are reachable on-cluster or via customer proxy.
+9. **Default agentic mode** for new enablement is `plan` (no mutations). `execute` requires explicit administrative configuration.
 
-10. **FIPS**: cryptographic modules and TLS profiles align with OpenShift FIPS guidance on hub and spokes.
+10. Agent behavior aligns with OpenShift Lightspeed patterns: RAG over version-scoped documentation, MCP tools for live state, PII redaction, quota, and streaming responses.
+
+### Plans and Approvals
+
+11. Every agentic output that could cause mutation is represented as a **Plan** with: summary, evidence[], steps[], policyEvaluation, blastRadius, and rollback.
+
+12. Plans require approval from a user with `fleet-intelligence/plans/approve` unless the action is on the customer's auto-approve allow-list (see `policy-and-compliance.md`).
+
+13. Unapproved plans expire after a configurable timeout (default 7 days). Approved plans awaiting execution expire after a separate timeout (default 24 hours).
+
+### Execution
+
+14. Approved plan steps execute via **adapters**: RHACM policy/placement, OpenShift GitOps Application/ApplicationSet, OpenShift Pipelines TaskRun, or documented manual steps.
+
+15. The service MUST NOT execute steps that fail policy simulation or exceed blast-radius limits configured for the fleet.
+
+16. Each executed step emits an **audit event** with actor, plan ID, step ID, targets, and outcome.
+
+### Deployment Environments
+
+17. **Multi-tenant cloud**: strong namespace isolation; per-tenant FleetIntent and policy profiles.
+
+18. **Disconnected / air-gapped**: on-cluster LLM and local RAG bundles; no mandatory external inference.
+
+19. **Strict compliance**: FIPS cryptography, immutable audit, segregation of duties, export to customer SIEM.
+
+20. **Zero-downtime**: plans MUST declare PDB/surge/canary constraints for workload-impacting steps.
 
 ### Landing Zones
 
-11. A **landing zone** is a named fleet partition with: allowed version sets, mandatory OLM operators, ACM policy bundles, network baseline labels, and change-window calendars.
-
-12. Workflows default scope to the operator's authorized landing zone(s). Expanding scope requires elevated RBAC and explicit UI confirmation.
-
-### Non-Agentic Baseline
-
-13. With agents disabled, Fleet Agent MUST still provide: cluster inventory, health aggregation, landing-zone filters, and deep links to Console/ACM resources.
+21. Landing zones are expressed as RHACM governance (ClusterSets, policies, placements) plus labels. Fleet Intelligence scores **drift** against declared baselines and proposes remediations scoped to a single zone unless a cross-zone operation is explicitly approved.
 
 ## Configuration Surface
 
 | Section | Purpose |
 |---------|---------|
-| `fleet.hub_cluster` | Hub API endpoint and credentials reference |
-| `fleet.agentic_enabled` | Master switch for agent features |
-| `fleet.default_mode` | `advise` \| `propose` \| `execute` (max mode allowed) |
-| `fleet.landing_zones[]` | Zone definitions and inherited baselines |
-| `lightspeed.endpoint` | Lightspeed service URL on hub |
-| `acm.integration` | ACM API/placement/policy endpoints |
-| `transcripts.retention_days` | Audit retention |
-| `approval.policy_gate` | ACM policy evaluation before execute |
+| `fleet.hubNamespace` | Deployment namespace |
+| `fleet.clusterSets` | Default ClusterSet scope |
+| `agentic.enabled` | Master opt-in for agents |
+| `agentic.defaultMode` | `observe` \| `plan` \| `execute` |
+| `agentic.maxIterations` | Tool loop cap per request |
+| `policy.profile` | Regulatory / custom policy pack |
+| `policy.autoApprove` | Allow-list of low-risk action classes |
+| `policy.blastRadius.maxClusters` | Max clusters per plan |
+| `llm.provider` | Lightspeed-compatible provider config |
+| `rag.bundleVersion` | Documentation corpus version |
+| `audit.retentionDays` | Audit log retention |
+| `integrations.rhacm` | Hub endpoint, credentials |
+| `integrations.gitops` | Argo CD instance mapping |
+| `integrations.pipelines` | Pipeline service accounts |
+| `integrations.acs` | ACS endpoint for security signals |
 
 ## Constraints
 
-1. **No silent mutation** — Execute mode never applies changes without recorded human approval (except `[PLANNED: FA-0100]` policy-auto-remediate for labeled non-prod zones).
-
-2. **Git source of truth** — GitOps changes flow through OpenShift GitOps Applications, not Fleet Agent internal stores.
-
-3. **Version honesty** — Advice for version N must not use RAG or tools scoped only to version M without explicit labeling.
-
-4. **Hub failure isolation** — Member cluster workloads continue if Fleet Agent is unavailable.
+1. **Red Hat OpenShift ecosystem only** for managed targets and integrations.
+2. **Opt-in agents** — never enabled silently on upgrade.
+3. **Deny by default** for mutations without approval or allow-list match.
+4. **Version-aware** — plans MUST gate features by cluster OpenShift version.
+5. **HCP-safe** — operations distinguish management vs hosted control plane nodes.
+6. **FIPS-ready** — deployable on FIPS-enabled clusters.
+7. **No production data in model training** — inference only.
 
 ## Planned Changes
 
 | Key | Summary |
 |-----|---------|
-| FA-0100 | Optional auto-remediate for labeled dev landing zones |
-| FA-0200 | Cross-hub federation for very large estates |
-| FA-0300 | Embedded evaluation harness for plan quality |
+| OFI-100 | GA fleet fabric + observe mode |
+| OFI-200 | Plan mode with Lightspeed shared service |
+| OFI-300 | Execute adapters for RHACM + GitOps |
+| OFI-400 | Autonomous allow-listed remediation |
+| OFI-500 | Multi-hub federation for very large estates |

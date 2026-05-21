@@ -1,80 +1,94 @@
 # Agent Modes
 
-Fleet Agent supports three agent modes controlling depth of autonomy. This spec is the single source of truth for mode behavior.
+Fleet Intelligence defines three agent modes — **OBSERVE**, **PLAN**, and **EXECUTE** — controlling tool access, mutation rights, and iteration depth. This file is the single source of truth for mode behavior.
 
 ## Behavioral Rules
 
 ### Mode Selection
 
-1. Modes: **advise**, **propose**, **execute**. Enum values are lowercase in API.
+1. Mode is resolved per request: `FleetRequest.mode` overrides session default; session default comes from `agentic.defaultMode`.
 
-2. Fleet-level `default_mode` sets the maximum mode any user may request. Per-user RBAC may further restrict (e.g., advise-only for support tier).
+2. If `agentic.enabled` is false, all requests run as **non-agentic Observe UI** only; API returns 403 for plan/execute agent endpoints.
 
-3. Per-workflow `mode` may be set at creation; it cannot exceed fleet max or user cap.
+3. Valid enum values: `observe`, `plan`, `execute`. Default: `observe`.
 
-4. Mode is stored on the workflow instance for audit; mid-flight mode escalation requires new approval.
+### OBSERVE Mode
 
-### Advise Mode
+4. **Read-only** MCP tools and APIs. No GitOps sync, no RHACM policy apply, no pipeline create.
 
-5. **Read-only** tools and APIs. Output is a **Plan** artifact: summary, steps, evidence references, risks, suggested rollback narrative.
+5. Outputs: correlated reports, dashboards, incident timelines — not executable Plans unless user escalates ("Create plan from this").
 
-6. No mutations, no Kubernetes write verbs, no GitOps sync triggers.
+6. Default max tool iterations: **8**.
 
-7. Default mode for new fleet enablement.
+7. System persona: fleet analyst — evidence gathering, correlation, no remediation commands.
 
-### Propose Mode
+### PLAN Mode
 
-8. Includes everything in Advise plus **Proposal** payload: intended patches, GitOps diffs, ACM policy exceptions, or operator upgrade sequences as structured data.
+8. Produces **Plan** objects with simulated step outcomes where simulation is available.
 
-9. Proposals include **blast_radius**: cluster list, namespace list, estimated affected workloads (when computable).
+9. **No side effects** on managed clusters except read-only probes and dry-run APIs explicitly marked safe.
 
-10. Proposals MUST pass **dry-run** or **server-side apply preview** where APIs support it before presentation.
+10. Default max tool iterations: **15**.
 
-11. Export to ticket, PDF, or Git PR template is supported; execution is not.
+11. System persona: fleet architect — ranked hypotheses, step-by-step proposals, rollback and blast-radius analysis.
 
-### Execute Mode
+12. Every Plan MUST include `policyEvaluation` from the policy engine before surfacing to UI.
 
-12. Executes only **approved** proposal steps through integration adapters (ACM, GitOps, approved operators).
+### EXECUTE Mode
 
-13. Each step requires: approver identity, timestamp, policy gate result, and idempotency key.
+13. Requires `agentic.defaultMode: execute` OR per-plan approval transitioning plan → execution.
 
-14. Partial failure stops the wave unless `continue_on_error` was explicitly approved for that step.
+14. Executes only **approved** plan steps, in order, respecting `dependsOn` and maintenance windows.
 
-15. Rollback instructions are generated before execution begins; automated rollback runs only if pre-declared in proposal and approved.
+15. Default max tool iterations: **25** (includes verification passes).
 
-### Human-in-the-Loop
+16. On step failure: pause execution, surface rollback Plan, notify approvers.
 
-16. Approval timeout defaults to configurable duration; expired proposals revert to draft.
+17. Auto-execute without human approval is permitted ONLY when:
+    - Action class is on `policy.autoApprove` allow-list, AND
+    - Blast radius ≤ configured limits, AND
+    - Policy simulation passes.
 
-17. Multi-approver rules supported for production landing zones (`approvals.required_count`).
+### Iteration Limit Resolution
 
-### Lightspeed Interaction
+18. Effective limit = max(mode default, `agentic.maxIterations` if set higher). Config cannot lower below mode default.
 
-18. Natural-language requests map to a workflow type and mode. Lightspeed may gather per-cluster evidence; Fleet Agent merges into fleet Plan.
+19. Final iteration forces text-only response (no further tool calls) to guarantee termination.
 
-19. Tool iteration limits: advise ≤ 10 rounds, propose ≤ 15, execute ≤ 20 per workflow (configurable caps).
+### Common Behavior
+
+20. All modes share: token budget, RAG injection (version-scoped), conversation history scoped per user, quota enforcement, streaming events.
+
+21. All modes respect RBAC: tools filtered to permitted clusters and namespaces.
+
+22. **Skills** (install, upgrade, troubleshoot, secure, scale, lifecycle, mesh) may attach in any mode but mutation skills are inactive in OBSERVE.
+
+23. TROUBLESHOOTING skill alignment: when incident ID present, use evidence-first protocol (alerts → metrics → logs → GitOps → ACS), matching Lightspeed TROUBLESHOOTING patterns at fleet scope.
+
+### Mode Escalation UX
+
+24. Users may escalate OBSERVE → PLAN with one action ("Generate plan"). PLAN → EXECUTE requires approval role.
 
 ## Configuration Surface
 
 | Field | Default | Purpose |
 |-------|---------|---------|
-| `fleet.agentic_enabled` | false | Master switch |
-| `fleet.default_mode` | advise | Fleet-wide max mode |
-| `workflow.mode` | advise | Per-workflow mode |
-| `workflow.approval.timeout_seconds` | 3600 | Approval expiry |
-| `workflow.max_tool_rounds` | mode-specific | Cap agent loops |
+| `FleetRequest.mode` | `observe` | Per-request mode |
+| `agentic.enabled` | `false` | Master switch |
+| `agentic.defaultMode` | `observe` | Session default |
+| `agentic.maxIterations` | null | Raise iteration cap |
+| `policy.autoApprove` | `[]` | Allow-list for EXECUTE without per-plan approval |
 
 ## Constraints
 
-1. **Execute cannot be fleet default** in Technology Preview.
-
-2. **Mode downgrade** mid-workflow cancels pending execute steps.
-
-3. **No privilege elevation** — tools use the requesting user's token; service account delegation requires explicit admin configuration.
+1. **Three modes only** — no fourth mode without spec revision.
+2. **EXECUTE cannot be default** on first enablement (installer wizard enforces PLAN default).
+3. **Mode does not bypass RBAC** — 403 if tools request forbidden resources.
+4. **Regulated profiles** may disable EXECUTE entirely via `policy.profile: regulated`.
 
 ## Planned Changes
 
 | Key | Summary |
 |-----|---------|
-| FA-0120 | Scheduled advise reports (daily fleet digest) |
-| FA-0130 | Break-glass execute with dual control |
+| OFI-210 | Per-ClusterSet mode overrides |
+| OFI-220 | Maintenance-window-aware auto-pause in EXECUTE |

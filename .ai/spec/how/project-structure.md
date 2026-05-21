@@ -1,53 +1,51 @@
 # Project Structure
 
-Proposed implementation layout (Technology Preview).
-
-## Components
+Proposed implementation layout for Fleet Intelligence (subject to change; update this spec when directories move).
 
 ```
-fleet-agent/
-├── operator/              # OLM bundle, FleetAgent CRD, hub deployment
-├── control-plane/         # API server, workflow engine, inventory syncer
-├── worker/                # Async execute workers, wave coordinator
-├── ui-plugin/             # ACM console dynamic plugin (opt-in Fleet views)
-├── skills/                # Signed playbook bundles (YAML + prompts)
-└── charts/                # Hub install overlays (disconnected mirrors)
+fleet-intelligence/
+├── operator/                 # OLM operator, FleetIntent CRD
+│   ├── api/v1alpha1/       # FleetIntent, Plan, LandingZoneBaseline CRDs
+│   └── controllers/
+├── hub-service/              # Core API + agent orchestration (Go)
+│   ├── cmd/server/
+│   ├── pkg/
+│   │   ├── fabric/           # Inventory cache, drift scorer
+│   │   ├── agent/            # Mode routing, iteration loop
+│   │   ├── plans/            # Plan CRUD, approval FSM
+│   │   ├── policy/           # Simulation, blast radius
+│   │   ├── adapters/         # rhacm, gitops, pipelines, manual
+│   │   ├── incidents/        # Correlation engine
+│   │   ├── audit/            # Append-only event store
+│   │   └── api/v1/           # HTTP handlers
+│   └── deploy/
+├── mcp-fleet-tools/          # MCP server: multi-cluster tools
+├── console-plugin/           # OpenShift Console integration
+├── acm-extension/            # RHACM perspective + nav
+├── rag-bundles/              # Versioned doc indexes (build pipeline)
+└── docs/                     # PRFAQ, requirements, UI workflows
 ```
 
-## Hub Deployment
+## Startup Sequence
 
-1. **Operator** installs on ACM hub namespace `fleet-agent-system`.
+1. Operator reconciles `FleetIntent` → deploys hub-service Deployment, Console plugin, RBAC.
+2. Hub-service loads config from `FleetIntent` spec + Secrets.
+3. Fabric controller starts informers on ManagedCluster (hub) and warms cache.
+4. If `agentic.enabled`, connect LLM provider and MCP servers; else skip agent goroutines.
+5. Register HTTP routes and metrics; pass `/ready` when fabric sync completes.
 
-2. **Control plane** Deployment: 2+ replicas, exposes aggregated API via kube-aggregator.
+## Layer Integration
 
-3. **Worker** Deployment: Job/CronJob for sync; long-running execute via workflow queue.
+```
+UI (Console/ACM) → hub-service API → plans/policy → adapters → RHACM/GitOps/Pipelines
+                      ↓
+                   agent → MCP tools / Lightspeed shared LLM
+                      ↓
+                   fabric cache ← RHACM watch
+```
 
-4. **PostgreSQL** (or reuse ACM observability DB with separate schema): plans, proposals, transcripts.
+## Extension Points
 
-## CRDs
-
-| CRD | Controller |
-|-----|------------|
-| `FleetAgent` | Enable features, Lightspeed URL, landing zones |
-| `FleetWorkflow` | User-facing workflow instance |
-| `WorkflowTemplate` | `[PLANNED]` Admin skill templates |
-
-## UI Plugin
-
-5. Dynamic plugin registered in ACM Console plugin registry; routes under `/fleet-agent/*`.
-
-6. Does not modify core OpenShift Console binary; optional **deep link extension** registers fleet context handoff.
-
-## Multi-Repo Strategy
-
-| Repo | Contents |
-|------|----------|
-| `fleet-agent-operator` | CRDs, RBAC, OLM |
-| `fleet-agent` | Control plane + worker Go code |
-| `fleet-agent-ui` | PatternFly React plugin |
-| `fleet-agent-skills` | Versioned skill bundles |
-
-## Constraints
-
-- No member-cluster DaemonSet in TP1; hub-pull model only.
-- Skills signed in CI; embedded hashes in operator bundle.
+- **New adapter**: implement `ExecutionAdapter` interface in `pkg/adapters/`.
+- **New skill**: add skill YAML under `hub-service/skills/` and register in agent skill selector.
+- **New MCP tool**: add to `mcp-fleet-tools` with RBAC annotation for approval policy.
