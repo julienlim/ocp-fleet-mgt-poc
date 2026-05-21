@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenShift Fleet Intelligence - UI Visualization</title>
+    <link rel="stylesheet" href="https://unpkg.com/@patternfly/patternfly@5.3.1/patternfly.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/@patternfly/patternfly@5.3.1/patternfly-addons.css">
+    <style>
+        :root {
+            --pf-v5-global--primary-color--100: #0066cc;
+            --pf-v5-global--success-color--100: #3e8635;
+            --pf-v5-global--warning-color--100: #f0ab00;
+            --pf-v5-global--danger-color--100: #c9190b;
+        }
+
+        body {
+            font-family: 'Red Hat Text', 'RedHatText', 'Overpass', overpass, helvetica, arial, sans-serif;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            background-color: #151515;
+            color: white;
+            padding: 1rem 2rem;
+            border-bottom: 3px solid #0066cc;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+
+        .header .subtitle {
+            color: #d2d2d2;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .nav-tabs {
+            background: white;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .tab-content {
+            background: white;
+            border-radius: 4px;
+            padding: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+
+        .cluster-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .cluster-card {
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+            padding: 1rem;
+            background: white;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .cluster-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+
+        .cluster-card.healthy {
+            border-left: 4px solid #3e8635;
+        }
+
+        .cluster-card.warning {
+            border-left: 4px solid #f0ab00;
+        }
+
+        .cluster-card.critical {
+            border-left: 4px solid #c9190b;
+        }
+
+        .cluster-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .cluster-meta {
+            font-size: 0.875rem;
+            color: #6a6e73;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+        }
+
+        .status-badge.healthy {
+            background-color: #f3faf2;
+            color: #1e4f18;
+        }
+
+        .status-badge.warning {
+            background-color: #fdf7e7;
+            color: #795600;
+        }
+
+        .status-badge.critical {
+            background-color: #faeae8;
+            color: #7d1007;
+        }
+
+        .plan-card {
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            background: #fafafa;
+        }
+
+        .plan-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .plan-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #151515;
+        }
+
+        .plan-id {
+            font-family: 'Red Hat Mono', 'RedHatMono', monospace;
+            font-size: 0.875rem;
+            color: #6a6e73;
+        }
+
+        .plan-content {
+            margin: 1rem 0;
+        }
+
+        .plan-step {
+            display: flex;
+            align-items: start;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: white;
+            border-left: 3px solid #0066cc;
+            border-radius: 3px;
+        }
+
+        .step-number {
+            background: #0066cc;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .step-description {
+            font-size: 0.875rem;
+            color: #6a6e73;
+        }
+
+        .blast-radius {
+            background: #fdf7e7;
+            border: 1px solid #f0ab00;
+            border-radius: 4px;
+            padding: 0.75rem;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .blast-radius-icon {
+            color: #f0ab00;
+            margin-right: 0.75rem;
+            font-size: 1.25rem;
+        }
+
+        .approval-section {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #d2d2d2;
+        }
+
+        .evidence-panel {
+            background: white;
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .evidence-item {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem;
+            margin: 0.25rem 0;
+            background: #f5f5f5;
+            border-radius: 3px;
+            font-size: 0.875rem;
+        }
+
+        .evidence-icon {
+            margin-right: 0.5rem;
+            color: #0066cc;
+        }
+
+        .convergence-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .comparison-column {
+            background: #fafafa;
+            padding: 1.5rem;
+            border-radius: 4px;
+            border: 1px solid #d2d2d2;
+        }
+
+        .comparison-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #151515;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .feature-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 0.875rem;
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .feature-icon {
+            color: #3e8635;
+            margin-right: 0.5rem;
+        }
+
+        .convergence-suggestion {
+            background: linear-gradient(90deg, #e7f1fa 0%, #fef3e7 100%);
+            border: 2px solid #0066cc;
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .suggestion-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #0066cc;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .suggestion-icon {
+            margin-right: 0.75rem;
+            font-size: 1.5rem;
+        }
+
+        .suggestion-content {
+            line-height: 1.6;
+        }
+
+        .workflow-diagram {
+            background: white;
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+            padding: 2rem;
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .workflow-step {
+            display: inline-block;
+            padding: 1rem 1.5rem;
+            background: #e7f1fa;
+            border: 2px solid #0066cc;
+            border-radius: 4px;
+            margin: 0 0.5rem;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .workflow-step::after {
+            content: '→';
+            position: absolute;
+            right: -1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            color: #0066cc;
+        }
+
+        .workflow-step:last-child::after {
+            content: '';
+        }
+
+        .metric-card {
+            background: white;
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #0066cc;
+        }
+
+        .metric-label {
+            font-size: 0.875rem;
+            color: #6a6e73;
+            margin-top: 0.5rem;
+        }
+
+        .metric-trend {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            font-weight: 600;
+        }
+
+        .metric-trend.positive {
+            color: #3e8635;
+        }
+
+        .metric-trend.negative {
+            color: #c9190b;
+        }
+
+        .code-block {
+            background: #151515;
+            color: #f0f0f0;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: 'Red Hat Mono', 'RedHatMono', monospace;
+            font-size: 0.875rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+
+        .code-block .command {
+            color: #73bcf7;
+        }
+
+        .code-block .flag {
+            color: #f0ab00;
+        }
+
+        .code-block .value {
+            color: #a3e088;
+        }
+
+        .interactive-demo {
+            border: 2px dashed #0066cc;
+            border-radius: 4px;
+            padding: 2rem;
+            text-align: center;
+            background: #f9fbfd;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .interactive-demo:hover {
+            background: #e7f1fa;
+            border-style: solid;
+        }
+
+        .agent-session {
+            background: white;
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+            padding: 1rem;
+            margin: 1rem 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .agent-message {
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            border-radius: 4px;
+        }
+
+        .agent-message.user {
+            background: #e7f1fa;
+            text-align: right;
+        }
+
+        .agent-message.agent {
+            background: #f5f5f5;
+        }
+
+        .message-meta {
+            font-size: 0.75rem;
+            color: #6a6e73;
+            margin-bottom: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .convergence-comparison {
+                grid-template-columns: 1fr;
+            }
+
+            .cluster-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 OpenShift Fleet Intelligence - Interactive Visualization</h1>
+        <div class="subtitle">AI-Powered Multi-Cluster Management with Plan-Based Agentic Operations</div>
+    </div>
+
+    <div class="main-container">
+        <div class="pf-v5-c-tabs nav-tabs" id="main-tabs">
+            <ul class="pf-v5-c-tabs__list">
+                <li class="pf-v5-c-tabs__item">
+                    <button class="pf-v5-c-tabs__link" onclick="showTab('overview')" id="tab-overview">
+                        <span class="pf-v5-c-tabs__item-text">Fleet Overview</span>
+                    </button>
+                </li>
+                <li class="pf-v5-c-tabs__item pf-m-current">
+                    <button class="pf-v5-c-tabs__link pf-m-current" onclick="showTab('workflows')" id="tab-workflows">
+                        <span class="pf-v5-c-tabs__item-text">Agent Workflows</span>
+                    </button>
+                </li>
+                <li class="pf-v5-c-tabs__item">
+                    <button class="pf-v5-c-tabs__link" onclick="showTab('plans')" id="tab-plans">
+                        <span class="pf-v5-c-tabs__item-text">Plan Approval</span>
+                    </button>
+                </li>
+                <li class="pf-v5-c-tabs__item">
+                    <button class="pf-v5-c-tabs__link" onclick="showTab('convergence')" id="tab-convergence">
+                        <span class="pf-v5-c-tabs__item-text">UI Convergence</span>
+                    </button>
+                </li>
+                <li class="pf-v5-c-tabs__item">
+                    <button class="pf-v5-c-tabs__link" onclick="showTab('audit')" id="tab-audit">
+                        <span class="pf-v5-c-tabs__item-text">Audit & Metrics</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Fleet Overview Tab -->
+        <div class="tab-content" id="content-overview" style="display:none;">
+            <h2>Fleet Inventory & Health</h2>
+            <p style="color: #6a6e73; margin-bottom: 2rem;">
+                Managing 247 clusters across 3 partitions (prod-us, prod-eu, dev-global)
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <div class="metric-card">
+                    <div class="metric-value">247</div>
+                    <div class="metric-label">Total Clusters</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">234</div>
+                    <div class="metric-label">Healthy</div>
+                    <div class="metric-trend positive">↑ +2 since yesterday</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">9</div>
+                    <div class="metric-label">Warning</div>
+                    <div class="metric-trend positive">↓ -3 since yesterday</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">4</div>
+                    <div class="metric-label">Critical</div>
+                    <div class="metric-trend negative">↑ +1 since yesterday</div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                <button class="pf-v5-c-button pf-m-primary" onclick="showAgentInvestigation()">
+                    🤖 Investigate Degradation (Agentic)
+                </button>
+                <button class="pf-v5-c-button pf-m-secondary">
+                    📊 View Metrics Dashboard
+                </button>
+                <button class="pf-v5-c-button pf-m-secondary">
+                    ⚙️ Configure Partitions
+                </button>
+            </div>
+
+            <h3 style="margin-top: 2rem;">Critical & Warning Clusters</h3>
+            <div class="cluster-grid">
+                <div class="cluster-card critical">
+                    <div class="cluster-name">prod-us-east-042</div>
+                    <div class="cluster-meta">OpenShift 4.16.2 • 24 nodes • us-east-1</div>
+                    <div class="cluster-meta" style="margin-top: 0.5rem;">
+                        ⚠️ etcd leader elections failing<br/>
+                        ⚠️ Node disk pressure on 3 nodes
+                    </div>
+                    <span class="status-badge critical">Critical</span>
+                </div>
+
+                <div class="cluster-card critical">
+                    <div class="cluster-name">prod-eu-central-018</div>
+                    <div class="cluster-meta">OpenShift 4.16.1 • 18 nodes • eu-central-1</div>
+                    <div class="cluster-meta" style="margin-top: 0.5rem;">
+                        ⚠️ API server SLO burn rate: 2.4x<br/>
+                        ⚠️ 12 pending pods (capacity)
+                    </div>
+                    <span class="status-badge critical">Critical</span>
+                </div>
+
+                <div class="cluster-card warning">
+                    <div class="cluster-name">prod-us-west-091</div>
+                    <div class="cluster-meta">OpenShift 4.15.8 • 32 nodes • us-west-2</div>
+                    <div class="cluster-meta" style="margin-top: 0.5rem;">
+                        ⚠️ Version skew: 2 minor versions behind<br/>
+                        ⚠️ GitOps drift detected (14 apps)
+                    </div>
+                    <span class="status-badge warning">Warning</span>
+                </div>
+
+                <div class="cluster-card warning">
+                    <div class="cluster-name">dev-global-sandbox-03</div>
+                    <div class="cluster-meta">OpenShift 4.16.0 • 8 nodes • us-east-1</div>
+                    <div class="cluster-meta" style="margin-top: 0.5rem;">
+                        ⚠️ ACM policy violations: 3<br/>
+                        ⚠️ ACS critical CVE: CVE-2024-XXXX
+                    </div>
+                    <span class="status-badge warning">Warning</span>
+                </div>
+            </div>
+
+            <div id="investigation-panel" style="display: none; margin-top: 2rem;">
+                <div class="plan-card">
+                    <div class="plan-header">
+                        <div>
+                            <div class="plan-title">🤖 Fleet Health Investigation</div>
+                            <div class="plan-id">Session ID: fi-inv-20260521-0842</div>
+                        </div>
+                    </div>
+
+                    <div class="agent-session">
+                        <div class="agent-message agent">
+                            <div class="message-meta">Agent • Just now</div>
+                            Analyzing 4 clusters with degraded health across prod-us, prod-eu partitions...
+                        </div>
+                        <div class="agent-message agent">
+                            <div class="message-meta">Agent • 5 seconds ago</div>
+                            ✅ Gathered metrics from Prometheus (last 24h)<br/>
+                            ✅ Retrieved etcd logs from prod-us-east-042<br/>
+                            ✅ Checked node capacity across affected clusters<br/>
+                            ✅ Queried ACS for CVE impact assessment
+                        </div>
+                        <div class="agent-message agent">
+                            <div class="message-meta">Agent • 12 seconds ago</div>
+                            <strong>Root Cause Hypothesis (Confidence: 87%):</strong><br/><br/>
+
+                            <strong>Issue 1:</strong> prod-us-east-042 etcd instability caused by disk I/O saturation on 3 nodes running legacy storage class<br/>
+                            <strong>Issue 2:</strong> prod-eu-central-018 capacity exhaustion from unexpected traffic spike (+340% vs baseline)<br/>
+                            <strong>Issue 3:</strong> prod-us-west-091 version skew blocking auto-upgrade due to ACM policy gate<br/><br/>
+
+                            Would you like me to propose remediation plans?
+                        </div>
+                        <div class="agent-message user">
+                            <div class="message-meta">You • Just now</div>
+                            Yes, propose remediation for issues 1 and 2. Leave issue 3 for manual review.
+                        </div>
+                        <div class="agent-message agent">
+                            <div class="message-meta">Agent • Just now</div>
+                            Creating remediation plan... <span style="animation: pulse 1.5s infinite;">●</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <button class="pf-v5-c-button pf-m-primary" onclick="showTab('plans')">
+                            View Generated Plan
+                        </button>
+                        <button class="pf-v5-c-button pf-m-link">
+                            Export as PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agent Workflows Tab -->
+        <div class="tab-content" id="content-workflows">
+            <h2>AI-Powered Fleet Workflows</h2>
+            <p style="color: #6a6e73; margin-bottom: 2rem;">
+                Agent-first workflows with human approval gates for safe fleet operations
+            </p>
+
+            <div class="workflow-diagram">
+                <h3 style="margin-bottom: 1.5rem;">Plan → Approve → Execute Pattern</h3>
+                <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap;">
+                    <div class="workflow-step">Context Gathering</div>
+                    <div class="workflow-step">Agent Analysis</div>
+                    <div class="workflow-step">Plan Generation</div>
+                    <div class="workflow-step">Human Approval</div>
+                    <div class="workflow-step">Execution</div>
+                    <div class="workflow-step">Audit Trail</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem;">Key Workflow Categories</h3>
+
+            <div class="plan-card">
+                <div class="plan-header">
+                    <div class="plan-title">🔄 Fleet Upgrade (Rolling Waves)</div>
+                </div>
+                <div class="plan-content">
+                    <p style="color: #6a6e73; margin-bottom: 1rem;">
+                        Upgrade 200 clusters from OpenShift 4.15.x → 4.16.3 with canary validation
+                    </p>
+                    <div class="plan-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Analyze Compatibility & Health</div>
+                            <div class="step-description">
+                                Check version skew, operator compatibility, node capacity, and maintenance windows
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Generate Wave Plan (5 waves)</div>
+                            <div class="step-description">
+                                Wave 1: 3 canary clusters (dev partition) → Wave 2-4: Progressive prod rollout → Wave 5: Holdback clusters
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Dry-Run Simulation</div>
+                            <div class="step-description">
+                                Validate upgrade paths, check for known CVEs, verify rollback contracts
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">Execute with Auto-Halt</div>
+                            <div class="step-description">
+                                If any cluster in a wave fails health checks, halt subsequent waves and propose rollback
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="blast-radius">
+                    <span class="blast-radius-icon">⚠️</span>
+                    <div>
+                        <strong>Blast Radius:</strong> 200 production clusters • Est. duration: 72 hours • Rollback available
+                    </div>
+                </div>
+            </div>
+
+            <div class="plan-card">
+                <div class="plan-header">
+                    <div class="plan-title">🔐 Security Remediation (ACS Integration)</div>
+                </div>
+                <div class="plan-content">
+                    <p style="color: #6a6e73; margin-bottom: 1rem;">
+                        Critical CVE detected across 47 clusters requiring network policy + image bump
+                    </p>
+                    <div class="evidence-panel">
+                        <h4 style="margin-top: 0;">📋 Evidence Attachments</h4>
+                        <div class="evidence-item">
+                            <span class="evidence-icon">🔍</span>
+                            ACS Alert: CVE-2024-XXXX (CVSS 9.8) in container runtime
+                        </div>
+                        <div class="evidence-item">
+                            <span class="evidence-icon">📊</span>
+                            Affected workloads: 142 deployments across 47 clusters
+                        </div>
+                        <div class="evidence-item">
+                            <span class="evidence-icon">🛡️</span>
+                            Proposed mitigations ranked by risk score
+                        </div>
+                    </div>
+                    <div class="plan-step" style="margin-top: 1rem;">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Apply Network Policies (Immediate)</div>
+                            <div class="step-description">
+                                Restrict egress traffic as temporary mitigation • Risk Score: 2/10
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Bump Container Images (Staged)</div>
+                            <div class="step-description">
+                                Update to patched image tags via GitOps PRs • Risk Score: 4/10
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Verify & Remove Temp Policies</div>
+                            <div class="step-description">
+                                Confirm CVE remediation, remove network restrictions • Risk Score: 1/10
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="blast-radius">
+                    <span class="blast-radius-icon">⚠️</span>
+                    <div>
+                        <strong>Separation of Duties:</strong> Security team approves mitigation → Platform team executes
+                    </div>
+                </div>
+            </div>
+
+            <div class="plan-card">
+                <div class="plan-header">
+                    <div class="plan-title">🔄 GitOps Drift Remediation</div>
+                </div>
+                <div class="plan-content">
+                    <p style="color: #6a6e73; margin-bottom: 1rem;">
+                        14 clusters out-of-sync with Git source of truth • 28 applications divergent
+                    </p>
+                    <div class="plan-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Scan for Drift</div>
+                            <div class="step-description">
+                                Compare live cluster state vs GitOps manifests for all managed apps
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Generate Remediation Options</div>
+                            <div class="step-description">
+                                Option A: Auto-sync eligible apps (23) • Option B: Create PR bundle for review (5)
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Execute with Policy Gates</div>
+                            <div class="step-description">
+                                Only sync apps passing ACM policy validation • Log all changes to audit
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem;">CLI/API Parity Example</h3>
+            <div class="code-block">
+<span class="command">oc fleet</span> <span class="flag">investigate</span> <span class="flag">--partition</span>=<span class="value">prod-us</span> <span class="flag">--symptoms</span>=<span class="value">"API latency spike"</span>
+<span style="color: #8b8b8b;"># Creates investigation session fi-inv-20260521-0842</span>
+
+<span class="command">oc fleet</span> <span class="flag">plan</span> <span class="flag">create</span> <span class="flag">--type</span>=<span class="value">upgrade</span> <span class="flag">--version</span>=<span class="value">4.16.3</span> <span class="flag">--partition</span>=<span class="value">prod-us</span>
+<span style="color: #8b8b8b;"># Generates plan fi-upg-20260521-0843 with wave strategy</span>
+
+<span class="command">oc fleet</span> <span class="flag">plan</span> <span class="flag">approve</span> <span class="value">fi-upg-20260521-0843</span> <span class="flag">--wave</span>=<span class="value">1</span>
+<span style="color: #8b8b8b;"># Approves wave 1 (3 canary clusters)</span>
+
+<span class="command">oc fleet</span> <span class="flag">audit</span> <span class="flag">export</span> <span class="flag">--start</span>=<span class="value">2026-01-01</span> <span class="flag">--end</span>=<span class="value">2026-03-31</span> <span class="flag">--format</span>=<span class="value">signed-bundle</span>
+<span style="color: #8b8b8b;"># Exports Q1 compliance audit trail</span>
+            </div>
+        </div>
+
+        <!-- Plan Approval Tab -->
+        <div class="tab-content" id="content-plans" style="display:none;">
+            <h2>📋 Plan Approval Inbox</h2>
+            <p style="color: #6a6e73; margin-bottom: 2rem;">
+                Review and approve AI-generated plans before execution • 3 pending approvals
+            </p>
+
+            <div class="plan-card" style="border-left: 4px solid #f0ab00;">
+                <div class="plan-header">
+                    <div>
+                        <div class="plan-title">Fleet Health Remediation Plan</div>
+                        <div class="plan-id">Plan ID: fi-rem-20260521-0847</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 0.875rem; color: #6a6e73;">Requested by: platform-sre-team</div>
+                        <div style="font-size: 0.875rem; color: #6a6e73;">Created: 8 minutes ago</div>
+                    </div>
+                </div>
+
+                <div class="plan-content">
+                    <p><strong>Context:</strong> Remediation for 2 critical cluster issues identified in investigation fi-inv-20260521-0842</p>
+
+                    <h4 style="margin-top: 1.5rem;">Proposed Changes</h4>
+
+                    <div class="plan-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Migrate etcd volumes to premium SSD (prod-us-east-042)</div>
+                            <div class="step-description">
+                                Create PVs with premium storage class → Drain nodes sequentially → Migrate etcd data → Verify quorum
+                                <br/><strong>Duration:</strong> ~45 minutes • <strong>Rollback:</strong> Snapshot available
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Scale worker nodes +8 (prod-eu-central-018)</div>
+                            <div class="step-description">
+                                Add 8 m5.2xlarge workers via MachineSet → Wait for ready → Reschedule pending pods
+                                <br/><strong>Duration:</strong> ~15 minutes • <strong>Cost:</strong> +$480/month
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Update Carpenter provisioner templates (prod-eu-central-018)</div>
+                            <div class="step-description">
+                                Adjust auto-scaling thresholds to prevent future capacity exhaustion
+                                <br/><strong>Duration:</strong> ~2 minutes • <strong>Rollback:</strong> Git revert available
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">Verify health and SLO compliance</div>
+                            <div class="step-description">
+                                Run health checks, confirm API SLO burn rate < 1.0, verify no pending pods
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="blast-radius">
+                    <span class="blast-radius-icon">⚠️</span>
+                    <div>
+                        <strong>Blast Radius:</strong> 2 production clusters (247 workloads) • Estimated token cost: 12,400 tokens • Est. duration: 60 minutes
+                    </div>
+                </div>
+
+                <div class="evidence-panel">
+                    <h4 style="margin-top: 0;">📋 Supporting Evidence</h4>
+                    <div class="evidence-item">
+                        <span class="evidence-icon">📊</span>
+                        Prometheus metrics: etcd disk latency p99 = 480ms (threshold: 100ms)
+                    </div>
+                    <div class="evidence-item">
+                        <span class="evidence-icon">📝</span>
+                        etcd logs: "leader election timeout" × 47 occurrences (last 24h)
+                    </div>
+                    <div class="evidence-item">
+                        <span class="evidence-icon">📈</span>
+                        Traffic analysis: prod-eu-central-018 sustained +340% vs 7-day baseline
+                    </div>
+                    <div class="evidence-item">
+                        <span class="evidence-icon">✅</span>
+                        ACM policy pre-check: PASSED (all policies compliant)
+                    </div>
+                </div>
+
+                <div class="approval-section">
+                    <button class="pf-v5-c-button pf-m-primary" onclick="approvePlan()">
+                        ✅ Approve & Execute
+                    </button>
+                    <button class="pf-v5-c-button pf-m-secondary">
+                        💬 Request Changes
+                    </button>
+                    <button class="pf-v5-c-button pf-m-danger">
+                        ❌ Deny
+                    </button>
+                    <button class="pf-v5-c-button pf-m-link">
+                        📄 Export Plan as YAML
+                    </button>
+                    <button class="pf-v5-c-button pf-m-link">
+                        🔗 Copy CLI Command
+                    </button>
+                </div>
+
+                <div id="approval-confirmation" style="display: none; margin-top: 1.5rem; padding: 1rem; background: #f3faf2; border: 1px solid #3e8635; border-radius: 4px;">
+                    <strong style="color: #1e4f18;">✅ Plan Approved!</strong>
+                    <p style="margin: 0.5rem 0 0 0; color: #1e4f18;">
+                        Execution started at 2026-05-21 08:47:32 UTC • Track progress in Audit tab
+                    </p>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem;">Other Pending Approvals</h3>
+
+            <div style="background: white; border: 1px solid #d2d2d2; border-radius: 4px; padding: 1rem; margin-bottom: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>GitOps Drift Sync - Partition: prod-us</strong>
+                        <div style="font-size: 0.875rem; color: #6a6e73; margin-top: 0.25rem;">
+                            Plan ID: fi-drift-20260521-0823 • Requested 32 min ago • 14 clusters affected
+                        </div>
+                    </div>
+                    <div>
+                        <button class="pf-v5-c-button pf-m-primary pf-m-small">Review</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: white; border: 1px solid #d2d2d2; border-radius: 4px; padding: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>Cost Optimization - HPA/VPA Tuning</strong>
+                        <div style="font-size: 0.875rem; color: #6a6e73; margin-top: 0.25rem;">
+                            Plan ID: fi-cost-20260520-1842 • Requested 14 hours ago • Projected savings: $8,400/month
+                        </div>
+                    </div>
+                    <div>
+                        <button class="pf-v5-c-button pf-m-primary pf-m-small">Review</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UI Convergence Tab -->
+        <div class="tab-content" id="content-convergence" style="display:none;">
+            <h2>🔄 Single Cluster ↔ Multi-Cluster UI Convergence</h2>
+            <p style="color: #6a6e73; margin-bottom: 2rem;">
+                How OpenShift Console (single cluster) and Fleet Intelligence (multi-cluster) can converge into a unified experience
+            </p>
+
+            <div class="convergence-comparison">
+                <div class="comparison-column">
+                    <div class="comparison-title">📟 Current: Single Cluster (Console)</div>
+                    <ul class="feature-list">
+                        <li><span class="feature-icon">✓</span> Context: One cluster at a time</li>
+                        <li><span class="feature-icon">✓</span> Navigation: Project → Workload → Resource</li>
+                        <li><span class="feature-icon">✓</span> Operations: Manual forms, YAML editor</li>
+                        <li><span class="feature-icon">✓</span> Observability: Metrics/logs for current cluster</li>
+                        <li><span class="feature-icon">✓</span> Plugins: Dynamic plugin SDK for extensions</li>
+                        <li><span class="feature-icon">✓</span> Design: PatternFly components</li>
+                        <li><span class="feature-icon">✓</span> Backend: Proxies Kubernetes API</li>
+                        <li><span class="feature-icon">✓</span> Auth: User auth per cluster</li>
+                    </ul>
+                </div>
+
+                <div class="comparison-column">
+                    <div class="comparison-title">🚀 Current: Multi-Cluster (ACM + Fleet)</div>
+                    <ul class="feature-list">
+                        <li><span class="feature-icon">✓</span> Context: Fleet-wide view (hub manages spokes)</li>
+                        <li><span class="feature-icon">✓</span> Navigation: Fleet → Partition → Cluster → Resource</li>
+                        <li><span class="feature-icon">✓</span> Operations: AI-generated plans + manual</li>
+                        <li><span class="feature-icon">✓</span> Observability: Aggregated metrics across clusters</li>
+                        <li><span class="feature-icon">✓</span> Policies: ACM governance + fleet guardrails</li>
+                        <li><span class="feature-icon">✓</span> Design: PatternFly (same as Console)</li>
+                        <li><span class="feature-icon">✓</span> Backend: Hub API + agent orchestrator</li>
+                        <li><span class="feature-icon">✓</span> Audit: Immutable logs for compliance</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="convergence-suggestion">
+                <div class="suggestion-title">
+                    <span class="suggestion-icon">💡</span>
+                    Convergence Strategy: Context-Aware Adaptive UI
+                </div>
+                <div class="suggestion-content">
+                    <h4>🎯 Unified Navigation Paradigm</h4>
+                    <p><strong>Concept:</strong> Same UI framework adapts based on cluster context (single vs. fleet)</p>
+                    <ul>
+                        <li><strong>Single cluster mode:</strong> Traditional Console experience (current behavior)</li>
+                        <li><strong>Fleet mode:</strong> Gain "Fleet" tab when ACM/Fleet Intelligence operator detected</li>
+                        <li><strong>Contextual pivoting:</strong> Deep-link from fleet view → specific cluster view seamlessly</li>
+                    </ul>
+
+                    <h4 style="margin-top: 1.5rem;">🔧 Technical Convergence Points</h4>
+
+                    <div style="background: white; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+                        <strong>1. Unified PatternFly Component Library</strong>
+                        <ul style="margin-top: 0.5rem; color: #4f5255;">
+                            <li>Extend Console's dynamic plugin SDK with fleet-aware components</li>
+                            <li>New components: <code>&lt;FleetClusterSelector&gt;</code>, <code>&lt;PlanCard&gt;</code>, <code>&lt;BlastRadiusBadge&gt;</code></li>
+                            <li>Single cluster plugins automatically gain fleet context when available</li>
+                        </ul>
+                    </div>
+
+                    <div style="background: white; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+                        <strong>2. Contextual Action Menus</strong>
+                        <ul style="margin-top: 0.5rem; color: #4f5255;">
+                            <li><strong>Current:</strong> Deployment → Actions → [Scale, Edit, Delete]</li>
+                            <li><strong>Enhanced:</strong> Deployment → Actions → [Single Cluster Actions] + [Fleet Actions] (if in fleet context)</li>
+                            <li>Fleet actions: "Apply to similar workloads across fleet", "Compare with other clusters", "Generate agentic fix plan"</li>
+                        </ul>
+                    </div>
+
+                    <div style="background: white; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+                        <strong>3. Agent Integration Layer</strong>
+                        <ul style="margin-top: 0.5rem; color: #4f5255;">
+                            <li>Opt-in "🤖 Ask Agent" button appears in any Console view when fleet-intelligence enabled</li>
+                            <li>Agent sessions inherit current context (namespace, workload, logs, metrics)</li>
+                            <li>Seamless transition: manual operation → "Let agent propose plan" → approval → execution</li>
+                        </ul>
+                    </div>
+
+                    <div style="background: white; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+                        <strong>4. Progressive Disclosure</strong>
+                        <ul style="margin-top: 0.5rem; color: #4f5255;">
+                            <li><strong>Level 0 (No Fleet):</strong> Standard single-cluster Console</li>
+                            <li><strong>Level 1 (ACM):</strong> Gain cluster inventory + basic multi-cluster view</li>
+                            <li><strong>Level 2 (Fleet Intelligence):</strong> Full agentic operations + plan approval + audit</li>
+                            <li>Users only see capabilities they've enabled (no overwhelming feature overload)</li>
+                        </ul>
+                    </div>
+
+                    <h4 style="margin-top: 1.5rem;">🎨 Design Principles for Convergence</h4>
+
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1rem;">
+                        <div style="background: white; padding: 1rem; border-radius: 4px;">
+                            <strong>🎯 Context Consistency</strong>
+                            <p style="font-size: 0.875rem; color: #4f5255; margin: 0.5rem 0 0 0;">
+                                Whether viewing 1 cluster or 1,000, UI patterns remain consistent (same cards, same forms, same navigation)
+                            </p>
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 4px;">
+                            <strong>🔀 Seamless Pivoting</strong>
+                            <p style="font-size: 0.875rem; color: #4f5255; margin: 0.5rem 0 0 0;">
+                                Click cluster in fleet view → lands in familiar single-cluster Console for that cluster
+                            </p>
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 4px;">
+                            <strong>🤖 Opt-In AI</strong>
+                            <p style="font-size: 0.875rem; color: #4f5255; margin: 0.5rem 0 0 0;">
+                                Agentic features never replace manual controls, only augment them. Users choose traditional or AI-assisted.
+                            </p>
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 4px;">
+                            <strong>📋 Plan-Centric</strong>
+                            <p style="font-size: 0.875rem; color: #4f5255; margin: 0.5rem 0 0 0;">
+                                Every operation (manual or AI) becomes a "Plan" - creating unified approval workflow
+                            </p>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 1.5rem;">🛠️ Implementation Approach</h4>
+
+                    <div class="plan-step" style="margin-top: 1rem;">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Extend Console Dynamic Plugin SDK</div>
+                            <div class="step-description">
+                                Add fleet-aware extension points: <code>FleetContextProvider</code>, <code>useFleetCluster()</code> hook, fleet-scoped routing
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Create Fleet Intelligence Plugin for Console</div>
+                            <div class="step-description">
+                                Ships as Console dynamic plugin (not separate UI) → Auto-detects ACM/Fleet operator → Activates fleet features
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Unified Backend API Layer</div>
+                            <div class="step-description">
+                                Console backend proxies both <code>/api/kubernetes</code> (single cluster) and <code>/api/fleet</code> (fleet operations) through same auth/CSP layer
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">Cross-Context Navigation</div>
+                            <div class="step-description">
+                                URL pattern: <code>/k8s/cluster/:clusterId/...</code> (single) vs <code>/fleet/:partition/clusters</code> (multi) with shared component tree
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 1.5rem;">📊 Example: Converged Deployment View</h4>
+
+                    <div style="background: #151515; color: #f0f0f0; padding: 1rem; border-radius: 4px; margin-top: 1rem; font-size: 0.875rem;">
+                        <div style="color: #f0ab00;">// Single Cluster Context</div>
+                        <div style="color: #73bcf7;">Deployment</div> → nginx-web → Actions: [Scale, Edit YAML, Delete]<br/><br/>
+
+                        <div style="color: #f0ab00;">// Fleet Context (Same UI, Enhanced)</div>
+                        <div style="color: #73bcf7;">Deployment</div> → nginx-web → Actions: [Scale, Edit YAML, Delete] <br/>
+                        <div style="margin-left: 2rem; color: #a3e088;">+ Fleet Actions:</div>
+                        <div style="margin-left: 4rem;">• Compare across 247 clusters</div>
+                        <div style="margin-left: 4rem;">• 🤖 Ask agent: "Why is this failing?"</div>
+                        <div style="margin-left: 4rem;">• Apply change to similar deployments</div>
+                        <div style="margin-left: 4rem;">• View fleet-wide resource usage</div>
+                    </div>
+
+                    <h4 style="margin-top: 1.5rem;">✅ Benefits of Convergence</h4>
+                    <ul>
+                        <li><strong>For Users:</strong> Learn once, use everywhere. No context switching between "single cluster tool" and "fleet tool"</li>
+                        <li><strong>For Developers:</strong> Single codebase, shared components, unified testing</li>
+                        <li><strong>For Enterprise:</strong> Gradual adoption path (Console → +ACM → +Fleet Intelligence) without ripping/replacing</li>
+                        <li><strong>For Compliance:</strong> Same audit trail format whether managing 1 cluster or 1,000</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit & Metrics Tab -->
+        <div class="tab-content" id="content-audit" style="display:none;">
+            <h2>📊 Audit Trail & Token Usage</h2>
+            <p style="color: #6a6e73; margin-bottom: 2rem;">
+                Immutable compliance logs and AI token metering for accountability
+            </p>
+
+            <h3>Token Usage Dashboard (Last 30 Days)</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <div class="metric-card">
+                    <div class="metric-value">1.2M</div>
+                    <div class="metric-label">Total Tokens</div>
+                    <div class="metric-trend positive">↓ -8% vs last month</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">$456</div>
+                    <div class="metric-label">Estimated Cost</div>
+                    <div class="metric-trend positive">Within budget</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">87</div>
+                    <div class="metric-label">Plans Created</div>
+                    <div class="metric-trend positive">↑ +12% adoption</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">95%</div>
+                    <div class="metric-label">Approval Rate</div>
+                    <div class="metric-trend positive">High trust</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem;">Token Usage by Team</h3>
+            <div style="background: white; border: 1px solid #d2d2d2; border-radius: 4px; padding: 1.5rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div>
+                        <strong>platform-sre-team</strong>
+                        <div style="font-size: 0.875rem; color: #6a6e73;">Budget: 500k tokens/month</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 1.25rem; font-weight: 600;">348k used</div>
+                        <div style="font-size: 0.875rem; color: #3e8635;">70% of budget</div>
+                    </div>
+                </div>
+                <div style="background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden;">
+                    <div style="background: #3e8635; width: 70%; height: 100%;"></div>
+                </div>
+            </div>
+
+            <div style="background: white; border: 1px solid #d2d2d2; border-radius: 4px; padding: 1.5rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div>
+                        <strong>security-team</strong>
+                        <div style="font-size: 0.875rem; color: #6a6e73;">Budget: 300k tokens/month</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 1.25rem; font-weight: 600;">278k used</div>
+                        <div style="font-size: 0.875rem; color: #f0ab00;">93% of budget</div>
+                    </div>
+                </div>
+                <div style="background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden;">
+                    <div style="background: #f0ab00; width: 93%; height: 100%;"></div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem;">Recent Audit Events</h3>
+            <div style="background: white; border: 1px solid #d2d2d2; border-radius: 4px; overflow: hidden;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;">
+                    <thead style="background: #f5f5f5;">
+                        <tr>
+                            <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #d2d2d2;">Timestamp</th>
+                            <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #d2d2d2;">Event Type</th>
+                            <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #d2d2d2;">Plan ID</th>
+                            <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #d2d2d2;">User</th>
+                            <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #d2d2d2;">Action</th>
+                            <th style="padding: 0.75rem; text-align: left; border-bottom: 1px solid #d2d2d2;">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">2026-05-21 08:47:32</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">🤖 Agent Plan Created</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0; font-family: monospace;">fi-rem-20260521-0847</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">sre-alice@example.com</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">Fleet remediation proposed</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;"><span style="color: #f0ab00;">⏳ Pending approval</span></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">2026-05-21 08:42:15</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">🔍 Investigation Started</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0; font-family: monospace;">fi-inv-20260521-0842</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">sre-alice@example.com</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">Investigate cluster degradation</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;"><span style="color: #3e8635;">✅ Completed</span></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">2026-05-21 07:23:08</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">✅ Plan Approved</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0; font-family: monospace;">fi-drift-20260521-0823</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">sre-bob@example.com</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">GitOps drift sync approved</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;"><span style="color: #3e8635;">✅ Executed successfully</span></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">2026-05-21 06:12:45</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">❌ Plan Denied</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0; font-family: monospace;">fi-upg-20260521-0612</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">platform-lead@example.com</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">Upgrade denied (maintenance window conflict)</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;"><span style="color: #c9190b;">❌ Denied</span></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">2026-05-20 18:42:17</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">🛡️ Security Plan Created</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0; font-family: monospace;">fi-sec-20260520-1842</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">security-team@example.com</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;">CVE remediation (47 clusters)</td>
+                            <td style="padding: 0.75rem; border-bottom: 1px solid #f0f0f0;"><span style="color: #3e8635;">✅ Executed successfully</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 2rem;">
+                <button class="pf-v5-c-button pf-m-primary">
+                    📦 Export Compliance Bundle (Q2 2026)
+                </button>
+                <button class="pf-v5-c-button pf-m-secondary">
+                    🔍 Advanced Audit Search
+                </button>
+                <button class="pf-v5-c-button pf-m-secondary">
+                    📊 Download CSV Report
+                </button>
+            </div>
+
+            <div style="background: #f9fbfd; border: 1px solid #0066cc; border-radius: 4px; padding: 1.5rem; margin-top: 2rem;">
+                <h4 style="margin-top: 0; color: #0066cc;">🔒 Compliance Features</h4>
+                <ul style="color: #4f5255; line-height: 1.8;">
+                    <li><strong>Immutable audit logs:</strong> All AI prompts, tool calls, plan revisions, approvals logged to tamper-proof storage</li>
+                    <li><strong>Token metering:</strong> Track AI usage by user, team, partition, and cluster for chargeback</li>
+                    <li><strong>Transparency notices:</strong> Users acknowledge AI usage per regulatory requirements (GDPR, AI Act compliance)</li>
+                    <li><strong>Separation of duties:</strong> Different roles approve vs execute (security team approves, platform team executes)</li>
+                    <li><strong>Retention policies:</strong> Audit data retained for 7 years with signed quarterly exports</li>
+                    <li><strong>Redaction support:</strong> PII/secrets automatically redacted from exported audit bundles</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tab content
+            const allContent = document.querySelectorAll('.tab-content');
+            allContent.forEach(content => content.style.display = 'none');
+
+            // Remove active class from all tabs
+            const allTabs = document.querySelectorAll('.pf-v5-c-tabs__link');
+            allTabs.forEach(tab => {
+                tab.classList.remove('pf-m-current');
+            });
+
+            // Show selected tab content
+            document.getElementById('content-' + tabName).style.display = 'block';
+
+            // Add active class to selected tab
+            document.getElementById('tab-' + tabName).classList.add('pf-m-current');
+        }
+
+        function showAgentInvestigation() {
+            document.getElementById('investigation-panel').style.display = 'block';
+            document.querySelector('button[onclick="showAgentInvestigation()"]').disabled = true;
+        }
+
+        function approvePlan() {
+            document.getElementById('approval-confirmation').style.display = 'block';
+            document.querySelector('button[onclick="approvePlan()"]').disabled = true;
+        }
+
+        // Show workflows tab by default
+        showTab('workflows');
+    </script>
+
+    <style>
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</body>
+</html>
