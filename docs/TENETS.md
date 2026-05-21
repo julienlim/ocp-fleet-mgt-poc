@@ -1,31 +1,47 @@
 # Tenets: Red Hat OpenShift Fleet Intelligence
 
-These principles govern every feature, API, and UX decision. When trade-offs arise, **higher-numbered tenets yield to lower-numbered tenets**.
+These four principles govern every design and prioritization decision. When requirements conflict, **higher-numbered tenets yield to lower-numbered tenets**.
 
 ---
 
-## 1. Human authority over automation
+## 1. Governed Before Autonomous
 
-**Plans, not surprises.** Agentic workflows produce explainable proposals with evidence. Production mutation requires explicit human approval—or a pre-declared, auditable auto-approve policy scoped to low blast-radius actions. The system must always answer: *who approved this, under which policy, with what rollback?*
+**Fleet changes must be attributable, approvable, and reversible before they are automated.**
 
----
+Agents propose; humans or policy gates approve; executors enforce blast-radius limits, dry-runs, and rollback. We never trade auditability for speed. In regulated estates, "move fast" means "move with evidence."
 
-## 2. OpenShift-native and fleet-aware by default
-
-**Use the platform customers already run.** Inventory, placement, policy, GitOps, pipelines, security, and lifecycle execution flow through RHACM, OpenShift APIs, and Red Hat operators—not parallel control planes. Every recommendation respects cluster version, topology (including Hosted Control Planes), landing-zone boundaries, and connectivity mode (connected, disconnected, air-gapped).
+*Implication:* No silent mutations; every execution links to a proposal ID, approver identity, and audit ledger entry.
 
 ---
 
-## 3. Opt-in intelligence; always-operable fleet UX
+## 2. OpenShift-Native, Fleet-Scoped
 
-**AI complements; it never blocks.** Non-agentic fleet dashboards, runbooks, and guided workflows must remain complete and production-viable with Fleet Intelligence agents disabled. Enabling agentic features is a deliberate administrative and regulatory choice, revocable per fleet, cluster, or persona.
+**Depth beats breadth: integrate the Red Hat OpenShift platform, OLM operators, ACM, GitOps, pipelines, mesh, HCP, and security stack—at fleet scope.**
 
----
+Fleet Intelligence is not a generic chat layer. It understands version skew, topology, landing zones, and operator lifecycle across the entire Red Hat OpenShift portfolio.
 
-## 4. Evidence, policy, and audit for every action
-
-**If it cannot be proved, it cannot ship.** Every observe, plan, and execute step emits structured evidence (signals, diffs, simulation results) validated against customer policy-as-code. Regulated enterprises can export immutable audit trails, enforce segregation of duties, and operate in FIPS and air-gapped environments without sacrificing control.
+*Implication:* Prefer MCP tools and APIs on-platform over bespoke shims; version-aware behavior is mandatory.
 
 ---
 
-*Four tenets maximum — no additions without retiring or merging an existing tenet.*
+## 3. Opt-In Complement, Not Replacement
+
+**Console and ACM remain the source of truth for single-cluster and policy operations; Fleet Intelligence is an optional agent workspace.**
+
+Customers choose enablement per tenant and per workflow. Non-agentic paths must remain first-class and equally capable of reaching the desired end state.
+
+*Implication:* Deep links, not duplicated CRDs; no forced agent UI for core tasks.
+
+---
+
+## 4. Transparent AI Operations
+
+**AI assistance must meet enterprise and regulatory expectations for notice, purpose, logging, metering, and data minimization.**
+
+Token usage is visible. Transcripts are explainable. Transparency notices precede action. Redaction precedes egress. Disconnected and air-gapped modes are parity citizens, not edge cases.
+
+*Implication:* AI features ship with compliance templates, not as add-on documentation.
+
+---
+
+*One page | Four tenets | Ordered precedence*

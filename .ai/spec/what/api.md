@@ -1,46 +1,42 @@
-# API
+# Fleet REST API (Behavioral Contract)
 
-Versioned REST API under `/api/fleet-intelligence/v1`.
+Prefix: `/api/fleet/v1` | Auth: Kubernetes bearer + ACM hub RBAC
 
-## Core Resources
+## Endpoints (behavioral)
 
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET | `/fleet/clusters` | List fabric inventory (filtered) |
-| GET | `/fleet/clusters/{id}` | Cluster detail + health |
-| GET | `/fleet/drift` | Landing zone drift report |
-| POST | `/agent/query` | Agentic query (streamed SSE) |
-| POST | `/plans` | Create plan (from agent or template) |
-| GET | `/plans/{id}` | Plan detail |
-| PATCH | `/plans/{id}` | Edit draft / submit for approval |
-| POST | `/plans/{id}/approve` | Approve |
-| POST | `/plans/{id}/reject` | Reject |
-| POST | `/plans/{id}/execute` | Start execution |
-| POST | `/plans/{id}/simulate` | Re-run simulation |
-| GET | `/incidents` | List correlated incidents |
-| GET | `/incidents/{id}` | Incident timeline |
-| POST | `/webhooks/alerts` | Alert ingestion |
-| GET | `/audit/events` | Audit query |
+| Method | Path | Behavior |
+|--------|------|----------|
+| GET | `/health` | Liveness |
+| GET | `/ready` | Hub, IA proxy, ledger store ready |
+| GET | `/clusters` | Filtered inventory |
+| GET | `/clusters/{id}` | Detail + capability matrix |
+| GET | `/landingzones` | List baselines |
+| POST | `/proposals` | Create proposal (agent or template) |
+| GET | `/proposals/{id}` | Get proposal + status |
+| POST | `/proposals/{id}/approve` | Approve with optional ticket |
+| POST | `/proposals/{id}/reject` | Reject with reason |
+| POST | `/proposals/{id}/dry-run` | Simulate actions |
+| POST | `/executions` | Start from approved proposal |
+| GET | `/executions/{id}` | Wave state |
+| POST | `/executions/{id}/halt` | Emergency halt |
+| POST | `/sessions` | Start IA fleet session (proxied) |
+| GET | `/audit` | Query ledger |
+| GET | `/tokens/usage` | Usage reports |
+| POST | `/transparency/ack` | Record notice acceptance |
 
 ## Streaming
 
-`POST /agent/query` returns `text/event-stream` with chunk types: `text`, `tool_call`, `tool_result`, `plan_fragment`, `evidence`, `end` — aligned with Lightspeed streaming conventions.
-
-## Auth
-
-All endpoints except `/health`, `/ready`, `/metrics` require Kubernetes bearer token. Aggregation via `SubjectAccessReview` for fleet-scoped resources.
+- `POST /sessions/{id}/stream` proxies Intelligent Assistant SSE with fleet metadata headers (`X-Fleet-Scope`, `X-Fleet-Purpose`).
 
 ## Errors
 
-| Code | Meaning |
-|------|---------|
-| 403 | RBAC or agentic disabled |
-| 409 | Plan state conflict |
-| 413 | Context/token budget exceeded |
-| 422 | Policy simulation failed |
+| Code | When |
+|------|------|
+| 403 | Agent disabled or RBAC deny |
+| 409 | Proposal state invalid for action |
+| 413 | Context too large (delegate to IA) |
+| 429 | Token quota exceeded |
 
-## Planned Changes
+## Constraints
 
-| Key | Summary |
-|-----|---------|
-| OFI-130 | gRPC streaming for large fleet exports |
+- All mutating endpoints require audit record within 1s of commit (async buffer max 1s).

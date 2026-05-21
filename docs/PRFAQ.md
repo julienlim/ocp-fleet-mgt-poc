@@ -1,269 +1,224 @@
-# PRFAQ: Red Hat OpenShift Fleet Intelligence for Agentic Multi-Cluster Operations
+# PRFAQ: Red Hat OpenShift Fleet Intelligence
 
-**Working name:** Red Hat OpenShift Fleet Intelligence (OFI)  
-**Document type:** Press Release + Frequently Asked Questions (Amazon PR/FAQ style)  
-**Status:** Draft for product discovery  
-**Audience:** Executive sponsors, product, engineering, field, and regulated enterprise buyers
-
----
-
-## Press Release
-
-### Red Hat Announces OpenShift Fleet Intelligence to Operate Agentic Workflows Across the Entire Cluster Estate
-
-**Raleigh, NC — [Future GA date]** — Red Hat today announced **Red Hat OpenShift Fleet Intelligence**, an opt-in, enterprise-grade capability that extends Red Hat OpenShift, Red Hat Advanced Cluster Management (RHACM), and Red Hat OpenShift Lightspeed with **fleet-scoped, policy-governed agentic operations**. Fleet Intelligence helps platform teams install, upgrade, troubleshoot, secure, and scale workloads consistently across self-managed and managed OpenShift clusters, Hosted Control Planes topologies, disconnected and connected environments, and strict compliance regimes—without replacing existing consoles or GitOps workflows.
-
-Organizations running dozens to thousands of OpenShift clusters face the same operational gravity: version skew, policy drift, slow incident correlation, and change risk that compounds with every new cluster. Fleet Intelligence addresses this by introducing a **fleet control plane for agentic work**: AI-generated **plans and proposals** that are always human-approvable, auditable, and bounded by customer policy—executed against live fleet inventory, RHACM placement rules, OpenShift GitOps applications, OpenShift Pipelines runs, and operator lifecycle state.
-
-"Platform engineering is no longer a single-cluster craft—it is a supply chain," said **[Platform executive name]**, **[title]**, **[customer organization]**. "We need the same rigor for cluster lifecycle, security posture, and application delivery across regions and tenants that we already expect in CI/CD. Fleet Intelligence gives us a governed path from observation to approved change across our entire OpenShift footprint."
-
-Fleet Intelligence is **complementary and opt-in**. Operators continue to use the OpenShift Console for cluster-local tasks and RHACM for fleet governance, placement, and policy. When enabled, Fleet Intelligence surfaces **incident-oriented troubleshooting**, **upgrade readiness**, **security and compliance remediation proposals**, **GitOps and pipeline coordination**, and **landing-zone alignment checks**—all scoped to the clusters and namespaces a user is permitted to touch.
-
-Key capabilities shipping at launch include:
-
-- **Fleet inventory and health fabric** unified across RHACM-managed and stand-alone clusters, with version, topology, connectivity, and compliance labels.
-- **Agentic plan mode** for multi-step operations (install, upgrade, scale, remediate) with explicit approval gates, rollback guidance, and change windows.
-- **Operational playbooks** for Hosted Control Planes, OpenShift Service Mesh, autoscaling, cluster lifecycle, and top Day-2 concerns—grounded in OpenShift documentation and live telemetry.
-- **Policy-as-code enforcement** so no agent action violates customer guardrails (regions, data residency, maintenance windows, SOX/HIPAA/PCI profiles).
-- **Zero-downtime change patterns** for application and platform rollouts, coordinated with OpenShift GitOps and OpenShift Pipelines.
-- **Disconnected and air-gapped** operation with on-cluster inference and local RAG corpora; no dependency on public internet for plan generation when so configured.
-
-Fleet Intelligence will be available as part of the Red Hat OpenShift platform portfolio for enterprise subscriptions. Early access begins **[date]** for select multi-cluster customers.
+**Working backwards document** | Target release narrative: OpenShift 4.20+ fleet capabilities  
+**Authors:** OpenShift Fleet & Multi-cluster Product | **Status:** Draft for review  
+**Companion docs:** [REQUIREMENTS.md](REQUIREMENTS.md) | [TENETS.md](TENETS.md) | [UI-WORKFLOWS.md](UI-WORKFLOWS.md)
 
 ---
 
-## The Customer Problem
+## Press Release (Future-Dated)
 
-Enterprise platform teams operating OpenShift at scale report recurring pain:
+**FOR IMMEDIATE RELEASE — Red Hat Announces OpenShift Fleet Intelligence for Agentic Multi-Cluster Operations**
 
-1. **Fragmented context** — An alert, support case, or compliance finding on one cluster cannot be correlated with fleet-wide version skew, recent upgrades, or GitOps drift without manual tab switching and runbooks.
-2. **Change fear at scale** — Upgrades, security remediations, and autoscaling changes that are safe on one cluster are risky when multiplied across regions, tenants, and HCP footprints.
-3. **Regulatory burden** — Financial services, healthcare, and public sector require immutable audit trails, segregation of duties, and proof that automation did not bypass change control.
-4. **Topology complexity** — Self-managed vs managed OpenShift, HCP vs traditional control planes, and multi-tenant cloud landing zones each impose different constraints; generic assistants lack placement and policy awareness.
-5. **Operator and platform sprawl** — OLM-managed operators, OpenShift GitOps, OpenShift Pipelines, Service Mesh, and security tooling each have distinct APIs; troubleshooting spans multiple UIs and CLIs.
+**Raleigh, NC — [Future Date]** — Red Hat, Inc., the world's leading provider of open source solutions, today announced **Red Hat OpenShift Fleet Intelligence**, an opt-in, agent-first fleet management experience that helps platform, security, and application teams operate hundreds of OpenShift clusters with the same rigor they apply to a single cluster—across connected, disconnected, and air-gapped environments.
 
-Customers want **speed without surrendering control**: assistance that proposes, explains, and simulates—but does not silently mutate production.
+Fleet Intelligence complements the existing OpenShift Console and Red Hat Advanced Cluster Management (ACM) experiences. It introduces **propose → review → approve → execute** workflows powered by Red Hat OpenShift Intelligent Assistant (formerly OpenShift Lightspeed), with full audit trails, token usage reporting, and regulatory-aligned AI transparency notices.
+
+"Enterprise customers told us fleet operations cannot be a chat box on top of a dashboard," said [Executive Name], vice president, OpenShift. "They need governed automation for installation, upgrade, troubleshooting, GitOps, pipelines, security posture, autoscaling, Hosted Control Planes, Service Mesh, configuration drift, right-sizing, and cost optimization—without sacrificing zero-downtime deploys or compliance in multi-tenant cloud estates."
+
+Key capabilities shipping in the initial release include:
+
+- **Fleet-wide agent workspace** with scoped plans across self-managed and managed OpenShift, multiple versions, and all supported topologies including Hosted Control Planes and landing-zone-aligned estates.
+- **Lifecycle operations** for install, upgrade, scale, and decommission with canary and wave strategies and rollback proposals.
+- **Day-2 operations** spanning Argo CD (OpenShift GitOps), Tekton (OpenShift Pipelines), security policy remediation, autoscaling and capacity (including Carpenter-class node provisioning patterns), and OpenShift Service Mesh health.
+- **Continuous governance** with configuration drift detection, best-practice and right-sizing recommendations, and cost optimization insights tied to measurable outcomes.
+- **AI operations compliance** with immutable audit logs, explainable action transcripts, token metering, and jurisdiction-aware transparency notices.
+
+Fleet Intelligence is available as an optional capability for Red Hat OpenShift Platform Plus and ACM subscribers. It requires explicit tenant-level enablement and integrates with existing RBAC, OAuth, and policy engines.
 
 ---
 
 ## External FAQ (Customer-Facing)
 
-### What is Red Hat OpenShift Fleet Intelligence?
+### 1. What is OpenShift Fleet Intelligence?
 
-Fleet Intelligence is an **opt-in** Red Hat OpenShift capability that adds **fleet-scoped, policy-governed agentic assistance** for multi-cluster installation, upgrade, troubleshooting, security, GitOps, pipelines, autoscaling, and lifecycle operations. It produces **plans and proposals** for human approval; it does not replace RHACM, the OpenShift Console, or your existing change-management process.
+OpenShift Fleet Intelligence is an **opt-in**, **agent-first** multi-cluster experience for Red Hat OpenShift. It helps teams propose, validate, and execute fleet-wide changes—installation, upgrades, troubleshooting, GitOps sync health, pipeline remediation, security fixes, autoscaling, mesh operations, drift correction, and optimization—while preserving human approval and enterprise audit requirements.
 
-### How is this different from Red Hat OpenShift Lightspeed?
+It does **not** replace OpenShift Console or ACM. It adds a governed agent layer that reads fleet context and produces actionable plans customers approve before execution.
 
-OpenShift Lightspeed (Intelligent Assistant) excels at **cluster-local** Q&A and troubleshooting. Fleet Intelligence extends that model to **fleet scope**: correlated incidents, placement-aware changes, batch upgrade readiness, and cross-cluster GitOps/pipeline coordination—while reusing Lightspeed patterns for RAG, MCP tools, approval, and audit.
+### 2. Who is this for?
 
-### Do I have to use the AI features?
+| Persona | Primary value |
+|---------|----------------|
+| **Platform / SRE** | Fleet lifecycle, upgrades, capacity, HCP operations, zero-downtime waves |
+| **Security / compliance** | Policy drift, CVE remediation proposals, audit-ready AI action logs |
+| **Application / DevOps** | GitOps and Tekton health across clusters, deployment promotion |
+| **FinOps / IT leadership** | Cost and right-sizing recommendations with fleet-level rollups |
+| **Regulated enterprise** | AI transparency notices, data residency controls, disconnected/air-gap |
 
-No. Fleet Intelligence includes **non-agentic** fleet dashboards, inventory, and guided workflows. Agentic features require explicit enablement per fleet, cluster, or persona.
+### 3. How is this different from asking OpenShift Intelligent Assistant a question?
 
-### Which deployment environments are supported?
+Intelligent Assistant answers product and cluster questions. Fleet Intelligence **orchestrates multi-cluster plans** with:
 
-- Multi-tenant cloud landing zones (shared and dedicated)
-- Connected, disconnected, and air-gapped
-- Strict compliance (SOX, HIPAA, PCI-DSS, FedRAMP-oriented controls)
-- Zero-downtime deployment patterns for platform and workloads
+- Explicit **fleet scope** (clusters, versions, labels, landing zones, environments)
+- **Structured proposals** (diffs, blast radius, prerequisites, rollback)
+- **Approval workflows** integrated with ACM policies and Kubernetes RBAC
+- **Execution runbooks** that respect maintenance windows and zero-downtime constraints
+- **Fleet audit ledger** distinct from single-cluster chat transcripts
 
-### Which OpenShift topologies are supported?
+### 4. Is AI required to use fleet management features?
 
-All supported OpenShift topologies: self-managed and managed (ROSA, OSD), traditional and Hosted Control Planes, single- and multi-network, and multi-version fleets during supported skew windows.
+No. Every capability supports **non-agentic** operation through familiar ACM and Console flows. Agentic mode is opt-in per tenant, per team, and per workflow class (e.g., "propose only" vs "execute after approval").
 
-### Does Fleet Intelligence replace RHACM or the OpenShift Console?
+### 5. What topologies and deployment models are supported?
 
-**No.** It complements them. RHACM remains the source of truth for fleet governance, policies, and placement. The OpenShift Console remains the primary cluster-local UX. Fleet Intelligence adds an **agent-first plan layer** and fleet-scoped operational workflows where customers opt in.
+- Self-managed and managed Red Hat OpenShift clusters
+- Multi-version fleets (N, N-1 supported concurrently with version-aware RAG and APIs)
+- Hosted Control Planes, standard, and compact topologies
+- Connected, disconnected, and air-gapped (with local model endpoints via Intelligent Assistant BYO-LLM patterns)
+- Multi-tenant cloud with strict compliance partitions
+- Landing zone patterns (account/OU/subscription segmentation, policy baselines, shared services hubs)
 
-### How are changes actually executed?
+### 6. How do you support zero-downtime deploys?
 
-Approved plans generate **actionable artifacts**: RHACM policies or placements, OpenShift GitOps Application/Set changes, OpenShift Pipelines TaskRuns, or documented manual steps—never silent execution unless the customer configures fully automated stages within policy bounds.
+Fleet Intelligence models changes as **waves** with health gates: pre-flight checks, canary clusters, synthetic and SLO-based promotion criteria, and automatic halt proposals when error budgets or compliance checks fail. Agents **propose** wave plans; controllers **enforce** gates; humans **approve** promotion.
 
-### How do you support zero-downtime requirements?
+### 7. What about AI regulations, logging, and transparency?
 
-Plans include **canary, surge, and rollback** steps; maintenance window checks; PodDisruptionBudget and availability guardrails; and coordination with GitOps sync waves and pipeline gates.
+Fleet Intelligence implements:
 
-### What about security and compliance?
+- **Transparency notices** at enablement and before first agent execution per jurisdiction template
+- **Purpose limitation** flags per workflow (troubleshooting vs optimization vs cost)
+- **Immutable audit records** for every model invocation, tool call, and executed change
+- **Token usage reports** per user, team, cluster, and fleet partition
+- **PII/secret redaction** before model egress (aligned with Intelligent Assistant query filters)
+- **Retention policies** configurable per compliance tier
 
-Integration with Red Hat Advanced Cluster Security for Kubernetes risk signals; policy-as-code validation before approval; full audit logs; data redaction; and optional on-prem inference for air-gapped sites.
+### 8. How does this work in air-gapped environments?
 
-### Who is this for?
+All agent inference, RAG indexes, and MCP tool gateways can run **entirely within the customer boundary**. No outbound calls are required when local LLM endpoints and on-cluster MCP servers are configured. Token accounting and audit logs remain on-cluster or in customer-managed object stores.
 
-- **Platform SRE / fleet operators** — upgrades, lifecycle, capacity
-- **Application platform teams** — GitOps, pipelines, mesh, autoscaling
-- **Security and compliance officers** — evidence, remediation proposals
-- **Managed service providers** — multi-tenant operations with strong isolation
+### 9. What Red Hat products does it integrate with?
 
-### How is success measured for my organization?
+- Red Hat OpenShift (core platform and OLM operators)
+- Red Hat Advanced Cluster Management
+- OpenShift GitOps, OpenShift Pipelines, OpenShift Service Mesh
+- OpenShift Intelligent Assistant (Lightspeed service and operator)
+- Red Hat Advanced Cluster Security (StackRox)
+- Red Hat Insights (where enabled)
+- Submariner and multicluster networking assets as exposed via ACM
 
-Customers typically track: mean time to remediate fleet incidents (MTTR), upgrade completion within policy windows, policy drift reduction, percentage of changes executed via approved plans, and audit finding closure time.
+### 10. How do I get started?
+
+1. Enable Fleet Intelligence at the **management hub** (ACM or dedicated fleet control plane).
+2. Register clusters and assign **landing zone** and **environment** labels.
+3. Choose **agent policy**: disabled, propose-only, or approve-to-execute.
+4. Connect MCP tool servers for read-only discovery, then expand to approved mutation tools.
+5. Run the **Fleet Health onboarding** workflow to baseline drift, security, and cost posture.
 
 ---
 
-## Internal FAQ (Amazon-Style Working Backwards)
+## Internal FAQ (Stakeholder-Facing)
 
-### 1. Why now?
+### 1. Why are we building this now?
 
-Multi-cluster OpenShift adoption has crossed from "pilot" to "production supply chain." RHACM, Hosted Control Planes, and OpenShift GitOps matured the **control plane**; customers now need a **decision plane** that turns fleet signals into safe, explainable actions. Competitor-adjacent patterns (fleet consoles, AI SRE, multi-cluster runtimes) validate demand; Red Hat's differentiation is **OpenShift-native depth + enterprise policy + optional agents**.
+Fleet scale has outpaced UI-only operations. Customers operating 50–5,000 clusters report:
 
-### 2. What is the single most important customer outcome in year one?
+- **Toil** on repetitive upgrade and drift remediation tasks
+- **Fragmented tooling** between Console, ACM, GitOps, pipelines, and security
+- **Audit gaps** when engineers use ad-hoc AI tools outside governed channels
+- **Regulatory pressure** for AI transparency in critical infrastructure
 
-**Reduce fleet-wide incident resolution and upgrade planning time by 50%** for enrolled customers, without increasing change-related Sev-1 incidents.
+Working backwards from enterprise PRs: customers want **governed autonomy**, not uncontrolled autonomy.
 
-### 3. What is explicitly out of scope for v1?
+### 2. What is the problem statement?
 
-- Replacing RHACM policy engine or GitOps controllers
-- Unattended production mutation without approval (except pre-declared low-risk automations)
-- Non-OpenShift cluster management
-- Custom LLM training on customer production data
+| Pain | Evidence pattern |
+|------|------------------|
+| Slow, risky fleet upgrades | Manual wave planning in spreadsheets; uneven rollback readiness |
+| Drift and policy debt | ACM policies report violations; remediation is cluster-by-cluster |
+| Ops silos | GitOps, mesh, HCP, and node autoscaling viewed in separate consoles |
+| Unmetered AI usage | Shadow AI assistants with no token or action audit trail |
+| Compliance exposure | AI-generated changes without attributable approval chain |
 
-### 4. What are the three release phases?
+### 3. What is the solution in one sentence?
 
-| Phase | Theme | Deliverables |
-|-------|--------|--------------|
-| **TP1 — Observe & Propose** | Fleet fabric + read-only agents | Inventory, health correlation, upgrade readiness reports, troubleshooting plans |
-| **TP2 — Governed Execute** | Approved change integration | RHACM/GitOps/Pipeline execution hooks, maintenance windows, rollback |
-| **TP3 — Autonomous within policy** | Bounded automation | Auto-remediation for allow-listed classes; continuous compliance reconciliation |
+**A fleet-scoped, opt-in agent control plane that turns multi-cluster intent into reviewed plans and measurable executions—compatible with all OpenShift topologies and deployment constraints.**
 
-### 5. What is the business model?
+### 4. What are we explicitly NOT building in v1?
 
-Bundled OpenShift platform entitlement with metered optional **Fleet Intelligence Agent Hours** for managed inference; included baseline for disconnected on-cluster inference.
+- Fully autonomous execution without human or policy approval (v1 is **human-in-the-loop** or **policy-gated** only)
+- Replacement of ACM placement, governance, or Submariner networking
+- A new GitOps engine (we orchestrate **OpenShift GitOps** health and remediation proposals)
+- Cross-cloud non-OpenShift cluster management
 
-### 6. What are the top technical risks?
+### 5. How does this relate to ACM and Console?
+
+| Surface | Role |
+|---------|------|
+| **OpenShift Console** | Single-cluster depth, developer workflows, operator UIs |
+| **ACM** | Policy, placement, observability aggregation, cluster import |
+| **Fleet Intelligence** | Agent workspace, cross-cluster plans, audit/token plane, optimization narratives |
+
+Integration pattern: **deep links** and **shared context objects** (cluster ID, policy violation ID, ApplicationSet name) rather than forked data models.
+
+### 6. What is the business model?
+
+- Platform Plus / ACM entitlement uplift (TBD pricing committee)
+- Optional **AI operations pack**: token quotas, advanced optimization agents, regulated-industry compliance templates
+- Services attach: landing zone + fleet agent enablement workshops
+
+### 7. What are the top risks?
 
 | Risk | Mitigation |
 |------|------------|
-| Agent proposes unsafe fleet-wide change | Policy engine + blast-radius limits + dry-run simulation |
-| Multi-version API skew | Capability matrix per cluster version; feature gates |
-| Air-gapped model quality | Version-scoped RAG bundles; optional customer model endpoints |
-| Audit failure in regulated accounts | Immutable event store; SOD roles; export to SIEM |
-| UX fragmentation | Single Fleet Intelligence entry in Console + RHACM deep links |
+| Agent executes destructive change | Two-person approval option; blast-radius caps; dry-run mandatory |
+| Model hallucination on version skew | Version-scoped RAG; tool calls require live API confirmation |
+| Air-gap model quality | Certified local model profiles; fallback to non-agentic runbooks |
+| ACM API rate limits | Bounded concurrency; queue per hub; backoff in execution controller |
+| Regulatory change | Jurisdiction template packs; legal review gate before enablement strings ship |
 
-### 7. What dependencies on other Red Hat teams?
+### 8. What does success look like at 12 months?
 
-RHACM (inventory, placement, policies), OpenShift GitOps, OpenShift Pipelines, Advanced Cluster Security, OpenShift Lightspeed, Hosted Control Planes, Service Mesh, insights/telemetry (optional), and documentation/RAG pipelines.
+See [REQUIREMENTS.md](REQUIREMENTS.md#success-metrics). North stars:
 
-### 8. How does this align with Landing Zone concepts?
+- ≥40% of fleet upgrade windows planned via Fleet Intelligence proposals
+- ≥30% reduction in mean time to remediate critical policy drift (cohort benchmark)
+- 100% attributable audit trail for executed agent actions in regulated accounts
+- ≥25% improvement in fleet-wide resource utilization index (rightsizing adoption)
 
-Landing zones define **account/tenant structure, network, identity, and policy baselines**. Fleet Intelligence reads landing-zone metadata (labels, policySets, managedClusterSets) and scores drift, proposing remediations that respect zone boundaries.
+### 9. What is the phased delivery plan?
 
-### 9. What does "agentic" mean in our vocabulary?
+| Phase | Theme | Highlights |
+|-------|-------|------------|
+| **P0 — Foundation** | Hub, scope, audit | Fleet registry, agent policies, token/audit API, transparency notices |
+| **P1 — Observe & propose** | Read-only agents | Drift, security, cost, right-sizing **proposals** only |
+| **P2 — Governed execute** | Approved automation | Upgrade waves, GitOps/Tekton remediation, autoscaling changes |
+| **P3 — Optimize & predict** | Closed loop | Predictive capacity, maintenance forecasting, SLO-aware planning |
 
-An **agent** is a bounded orchestration loop (observe → hypothesize → plan → simulate → request approval → execute staged actions → verify) operating under **skills** and **MCP tools** with iteration caps—analogous to Lightspeed TROUBLESHOOTING mode at fleet scope.
+### 10. What dependencies must land first?
 
-### 10. What metrics define product success (internal)?
-
-- **Adoption:** % fleets with Fleet Intelligence enabled; weekly active operators
-- **Efficacy:** plan acceptance rate; mean steps per resolved incident; upgrade wave success rate
-- **Safety:** incidents attributed to Fleet Intelligence actions (target: near zero Sev-1)
-- **NPS:** platform team score for fleet operations UX
-
-### 11. What will customers say in the press quote?
-
-"We cut cross-cluster war rooms from hours to minutes because the platform proposed a ranked plan with evidence—and our change board approved it with confidence."
-
-### 12. What is the elevator pitch for field?
-
-"RHACM tells you what’s wrong across clusters; Fleet Intelligence tells you **what to do next**, safely, with OpenShift-native execution paths."
+- Intelligent Assistant fleet-scoped MCP servers (read cluster + ACM APIs)
+- ACM **FleetAgentConfig** CRD (name TBD) for policy and enablement
+- Console plugin shell for embedded agent panel (optional; standalone UI also ships)
+- Insights correlation IDs for upgrade risk (optional)
 
 ---
 
-## Appendix: Narrative Scenarios (Working Backwards)
+## Appendix A: Customer Narrative (Hypothetical Quote)
 
-### Scenario A — Fleet-wide upgrade readiness
-
-A financial services customer runs 120 OpenShift clusters on three versions. Fleet Intelligence correlates **ClusterVersion**, operator health, PDB violations, and GitOps sync status, then proposes a **wave plan** aligned to RHACM placement and maintenance windows—with rollback triggers per wave.
-
-### Scenario B — Multi-cluster troubleshooting
-
-An application team sees elevated 5xx across three regions. Fleet Intelligence correlates **Service Mesh** telemetry, recent **Pipeline** deployments, and **ACS** network policies, producing a **TROUBLESHOOTING plan** with cluster-scoped evidence and a single approval to apply a GitOps revert on affected clusters only.
-
-### Scenario C — Air-gapped compliance remediation
-
-A defense customer receives a compliance scan failure. Fleet Intelligence (on-cluster inference) proposes **namespace-scoped** remediation via RHACM policy, generates evidence pack for auditors, and never exfiltrates workload data.
-
-### 13. What is the Total Addressable Market signal?
-
-Every RHACM customer with **≥10 managed clusters** is in-scope. Field estimates **[X]%** of enterprise OpenShift ARR includes multi-cluster expansion in the next 24 months. Fleet Intelligence increases platform stickiness by making RHACM + OpenShift the **decision plane**, not just the registration plane.
-
-### 14. How do we win regulated enterprises?
-
-- **Deny-by-default** agent execution
-- **Immutable audit** with hash-chain option
-- **On-cluster inference** for air-gapped
-- **Segregation of duties** in RBAC templates
-- **Evidence packs** exportable for QSA/auditor review
-- **No training** on customer production data
-
-### 15. How does Fleet Intelligence treat non-agentic users?
-
-Power users who reject AI still gain: fleet heatmaps, drift reports, manual plan templates, webhook-driven incidents, and GitOps fleet matrices. Agentic features are gated behind a separate admin toggle with acknowledgement text suitable for legal review.
-
-### 16. What is the competitive moat (without naming vendors)?
-
-1. **Depth** — HCP, Service Mesh, OLM operators, and OpenShift-specific upgrade graphs
-2. **Governance** — RHACM policy + ACS + compliance packs as first-class inputs to every plan
-3. **Execution path** — plans compile to RHACM/GitOps/Pipelines artifacts customers already operate
-4. **Optional intelligence** — same UX works with agents off; competitors often AI-only
-5. **Red Hat portfolio** — single support stream across OpenShift, RHACM, ACS, GitOps
-
-### 17. What are the launch partners and success criteria for TP1?
-
-**Design partners:** 3–5 customers with ≥50 clusters, at least one each in finance, public sector, and disconnected edge.
-
-**TP1 exit criteria:**
-- Fleet fabric for 500+ clusters with <2m sync lag
-- 10 documented troubleshooting plans accepted in production war rooms
-- Upgrade readiness report adopted by 2 design partners for real maintenance windows
-- Zero unapproved mutations in pen-test and red-team exercise
-
-### 18. What could kill the project?
-
-- Agent proposes destructive cross-zone change → mitigated by policy + blast radius
-- Regulatory ban on AI in production operations → mitigated by non-agentic parity
-- Fragmented UX rejection → mitigated by Console + RHACM integration, not new silo
-- Model hallucination in air-gap → mitigated by RAG + simulation + human approval
-
-### 19. How do pricing and packaging work?
-
-Included: fleet fabric, observe mode, manual templates, audit (baseline retention).
-
-Metered optional: agent hours / token quota for cloud inference.
-
-Enterprise add-on: regulated profile pack, extended audit retention, SIEM connectors, 24×7 plan review support.
-
-### 20. What is the 3-year vision?
-
-**Year 1:** Propose safely (TP1–TP2)  
-**Year 2:** Bounded auto-remediation for allow-listed classes (TP3)  
-**Year 3:** Continuous compliance reconciliation and predictive fleet capacity—still policy-governed, still explainable
+> "We run OpenShift across three regions, two disconnected enclaves, and four versions during migration. Fleet Intelligence gave us one place to **see** drift, **propose** fixes, and **prove** who approved what—without bypassing our change board. The agent didn't replace our SREs; it removed the spreadsheet."  
+> — Director of Platform Engineering, global financial services customer
 
 ---
 
-## Appendix B: Glossary
+## Appendix B: Competitive Positioning (Internal Only)
+
+We win on **integrated OpenShift depth** (HCP, Service Mesh, OLM operators, Carpenter-class autoscaling, GitOps, pipelines) plus **enterprise-grade AI governance** competitors treat as an afterthought. Fleet Intelligence is the only agentic fleet layer native to the Red Hat OpenShift control plane and ACM hub.
+
+---
+
+## Appendix C: Glossary
 
 | Term | Definition |
 |------|------------|
-| **Fleet fabric** | Unified inventory + health + drift layer |
-| **Plan** | Governed multi-step proposal with evidence and rollback |
-| **Landing zone** | Governance boundary: ClusterSet + policy + labels |
-| **Blast radius** | Count of clusters/namespaces/resources affected |
-| **Wave** | Ordered group of clusters for upgrade or promotion |
-| **Skill** | Domain-specific agent prompt + tool bundle |
-| **Adapter** | Execution bridge to RHACM, GitOps, or Pipelines |
+| **Fleet hub** | Management cluster hosting ACM and Fleet Intelligence control plane |
+| **Proposal** | Immutable agent-generated plan awaiting human or policy approval |
+| **Wave** | Ordered subset of clusters receiving the same change with health gates |
+| **Landing zone** | Segmented environment baseline (network, IAM, policy, logging) |
+| **Agent policy** | Tenant configuration: off / propose-only / approve-to-execute |
+| **Audit ledger** | Append-only record of AI and human actions with correlation IDs |
 
 ---
 
-## Appendix C: Document Map
-
-| Artifact | Path |
-|----------|------|
-| Requirements | `docs/REQUIREMENTS.md` |
-| Tenets | `docs/TENETS.md` |
-| UI Workflows | `docs/UI-WORKFLOWS.md` |
-| Behavioral specs | `.ai/spec/what/` |
-| Architecture specs | `.ai/spec/how/` |
-
----
-
-*End of PRFAQ (~6 pages printed)*
+*End of PRFAQ — approximately six pages at standard formatting.*

@@ -1,51 +1,40 @@
 # Project Structure
 
-Proposed implementation layout for Fleet Intelligence (subject to change; update this spec when directories move).
+## Repositories (logical)
+
+| Component | Responsibility |
+|-----------|----------------|
+| `fleet-intelligence-operator` | CRDs, controllers, hub deployment |
+| `fleet-intelligence-api` | REST API, proposal/execution services |
+| `fleet-intelligence-ui` | Standalone React app |
+| `fleet-console-plugin` | OpenShift Console dynamic plugin |
+| `fleet-mcp-servers` | ACM, metrics, GitOps, security MCP tools |
+| `fleet-skills` | Fleet skill definitions for Intelligent Assistant |
+
+## Hub Placement
 
 ```
-fleet-intelligence/
-├── operator/                 # OLM operator, FleetIntent CRD
-│   ├── api/v1alpha1/       # FleetIntent, Plan, LandingZoneBaseline CRDs
-│   └── controllers/
-├── hub-service/              # Core API + agent orchestration (Go)
-│   ├── cmd/server/
-│   ├── pkg/
-│   │   ├── fabric/           # Inventory cache, drift scorer
-│   │   ├── agent/            # Mode routing, iteration loop
-│   │   ├── plans/            # Plan CRUD, approval FSM
-│   │   ├── policy/           # Simulation, blast radius
-│   │   ├── adapters/         # rhacm, gitops, pipelines, manual
-│   │   ├── incidents/        # Correlation engine
-│   │   ├── audit/            # Append-only event store
-│   │   └── api/v1/           # HTTP handlers
-│   └── deploy/
-├── mcp-fleet-tools/          # MCP server: multi-cluster tools
-├── console-plugin/           # OpenShift Console integration
-├── acm-extension/            # RHACM perspective + nav
-├── rag-bundles/              # Versioned doc indexes (build pipeline)
-└── docs/                     # PRFAQ, requirements, UI workflows
+Management Hub Cluster (OpenShift)
+├── ACM (multicluster-engine)
+├── OpenShift Intelligent Assistant (operator + service)
+├── Fleet Intelligence Operator
+│   ├── fleet-api Deployment
+│   ├── fleet-executor Deployment
+│   ├── fleet-inventory Worker
+│   └── fleet-audit Ledger (PVC or external store)
+├── fleet-ui (Route / Console plugin)
+└── fleet-mcp-servers (optional sidecars)
 ```
 
 ## Startup Sequence
 
-1. Operator reconciles `FleetIntent` → deploys hub-service Deployment, Console plugin, RBAC.
-2. Hub-service loads config from `FleetIntent` spec + Secrets.
-3. Fabric controller starts informers on ManagedCluster (hub) and warms cache.
-4. If `agentic.enabled`, connect LLM provider and MCP servers; else skip agent goroutines.
-5. Register HTTP routes and metrics; pass `/ready` when fabric sync completes.
-
-## Layer Integration
-
-```
-UI (Console/ACM) → hub-service API → plans/policy → adapters → RHACM/GitOps/Pipelines
-                      ↓
-                   agent → MCP tools / Lightspeed shared LLM
-                      ↓
-                   fabric cache ← RHACM watch
-```
+1. Operator reconciles `FleetAgentConfig` → deploys API/UI if enabled.
+2. API loads inventory cache from ACM informers.
+3. API verifies IA `/ready` and ledger store connectivity.
+4. MCP servers register with IA `mcp_servers` config via Operator.
 
 ## Extension Points
 
-- **New adapter**: implement `ExecutionAdapter` interface in `pkg/adapters/`.
-- **New skill**: add skill YAML under `hub-service/skills/` and register in agent skill selector.
-- **New MCP tool**: add to `mcp-fleet-tools` with RBAC annotation for approval policy.
+- New MCP tool: add server under `fleet-mcp-servers`, register in `FleetAgentConfig`.
+- New skill: YAML in `fleet-skills`, referenced by IA skills dir ConfigMap.
+- New gate: implement `HealthGate` interface in executor (see execution-engine.md).

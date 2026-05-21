@@ -1,23 +1,43 @@
 # Data Plane
 
-## Fabric Cache
+## Proposal Store
 
-- In-memory + optional Redis for multi-replica hub-service.
-- Key: `clusterUID`; value: `ClusterFabricRecord` protobuf/JSON.
-- Watch: ManagedCluster, ManagedClusterStatus, optional GitOps/ACS informers.
+- Primary: `FleetProposal` CRD (etcd).
+- Large evidence blobs: object storage (S3-compatible) with reference in CR `spec.evidenceRefs`.
 
-## Event Ingestion
+## Inventory Cache
 
-- Alert webhook → normalize to `IncidentEvent` → correlation engine bucket by fingerprint + time window (default 15m).
-- ACS violation stream via poll or watch API.
+- In-memory + Redis optional for large fleets.
+- Source of truth: ACM informers; TTL 60s for volatile health.
 
-## Audit Store
+## Audit Ledger
 
-- Append-only table: `audit_events(id, ts, actor, plan_id, step_id, action, targets, outcome, hash_chain)`.
-- Regulated: optional hash chain for tamper evidence.
+Append-only log structure:
 
-## Retention
+```json
+{
+  "entryId": "uuid",
+  "timestamp": "RFC3339",
+  "tenantId": "string",
+  "actor": { "type": "user|agent|controller", "id": "string" },
+  "action": "approve|tool_call|wave_promote|...",
+  "proposalId": "optional",
+  "checksum": "sha256(prev+entry)"
+}
+```
 
-- Fabric: real-time only (no long-term metric storage in v1).
-- Audit: configurable retention job.
-- Transcripts: separate table, opt-in purge.
+Storage options:
+- PVC (small/medium hubs)
+- Customer object store (regulated, air-gap compatible)
+
+Retention job respects `FleetAgentConfig.spec.auditRetentionDays`; erasure marks PII fields `REDACTED` without removing entry.
+
+## Token Usage Store
+
+- Aggregated from IA metrics scrape + fleet session headers.
+- Daily rollups per tenant for billing reports.
+
+## Drift Baseline Store
+
+- Git-backed or ConfigMap `LandingZone` spec hashes.
+- Drift snapshots versioned per reconcile.

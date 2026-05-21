@@ -1,24 +1,24 @@
 # Architecture Specifications (how/)
 
-These specs describe **HOW** Fleet Intelligence is structured — module boundaries, data flow, design patterns, and implementation decisions. Update when code changes.
+These specs describe **how** Fleet Intelligence is structured—components, data flow, integration points, and extension patterns. Update when code changes.
 
 ## Spec Index
 
 | Spec | Description |
 |------|-------------|
-| [project-structure.md](project-structure.md) | Directory layout, components, startup sequence |
-| [fleet-hub.md](fleet-hub.md) | Hub deployment on RHACM, CRDs, operators |
-| [agent-orchestration.md](agent-orchestration.md) | Plan engine, skills, MCP tools, Lightspeed integration |
-| [execution-adapters.md](execution-adapters.md) | RHACM, GitOps, Pipelines execution paths |
-| [data-plane.md](data-plane.md) | Inventory cache, event ingestion, audit store |
-| [ui-integration.md](ui-integration.md) | Console plugin, RHACM perspective, Plan Card API |
+| [project-structure.md](project-structure.md) | Repos, operators, UI, hub placement |
+| [control-plane.md](control-plane.md) | Hub services, controllers, CRDs |
+| [agent-runtime.md](agent-runtime.md) | Intelligent Assistant integration, MCP, skills |
+| [execution-engine.md](execution-engine.md) | Wave orchestration, gates, rollback |
+| [data-plane.md](data-plane.md) | Audit ledger, proposals store, inventory cache |
+| [ui-architecture.md](ui-architecture.md) | Standalone app, Console plugin, ACM deep links |
 
-## When to Read These
+## When to Read
 
-- **Navigating the codebase**: Start with `project-structure.md`.
-- **Modifying a subsystem**: Read the relevant `how/` spec first.
-- **Debugging**: Follow data-flow sections for request tracing.
+- **Navigate codebase:** Start with `project-structure.md`.
+- **Extend MCP tool:** See `agent-runtime.md`.
+- **Debug failed wave:** See `execution-engine.md`.
 
-## Relationship to what/ Specs
+## Relationship to what/
 
-[`what/` specs](../what/README.md) define behavioral contracts. `how/` specs describe the implementation. On divergence, update `how/` to match `what/` unless the behavior itself is changing.
+[`what/` specs](../what/README.md) define behavioral contracts. `how/` reflects the implementation that fulfills them.
