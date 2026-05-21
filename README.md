@@ -11,6 +11,7 @@ Working-backwards product artifacts for **fleet management and multi-cluster age
 | [docs/requirements-mvp.md](docs/requirements-mvp.md) | MVP scope requirements |
 | [docs/tenets.md](docs/tenets.md) | Four product tenets (1 page) |
 | [docs/ui-workflows.md](docs/ui-workflows.md) | Agent-first UI workflows and triggers |
+| [ocp-fleet-ui-concepts/ocp-fleet-intelligence-viz.html](ocp-fleet-ui-concepts/ocp-fleet-intelligence-viz.html) | visualization concepts and ideas |
 | [.ai/spec/what/](.ai/spec/what/) | Behavioral specifications |
 | [.ai/spec/how/](.ai/spec/how/) | Architecture specifications |
 
