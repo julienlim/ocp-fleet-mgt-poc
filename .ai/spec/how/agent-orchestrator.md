@@ -53,13 +53,27 @@ Invalid JSON → retry once → fallback to human-only draft.
 | propose | read, propose | no |
 | execute-with-approval | read, propose, execute* | *after approve |
 
+## Interrupt handling
+
+- **Pause** → stop dequeuing tools; complete in-flight tool; state `Paused`
+- **Kill** → cancel context; abort tools; plan `Cancelled`; audit `killedBy`
+- Kill available via UI WebSocket, CLI, API `POST .../runs/{id}/kill`
+
+## Constitution and risk
+
+- Before each tool call: evaluate PersonaPack constitution via policy sidecar
+- On plan merge: compute `riskScore` and `estimatedTokenCost`; block submit if missing
+
 ## Failure handling
 
 - LLM unreachable → session `Degraded`, user message with retry
-- Tool denied → audit `ToolDenied`, continue if optional
+- Tool denied → audit `ToolDenied` with rule ID, continue if optional
 - Cluster unreachable → step marked `Skipped` with reason
 
 ## Performance
 
-- P95 session first token < 3s (connected)
+- Read-only path P95 first token < 1s (warm pool + cached scope)
+- Propose path P95 first token < 3s (connected)
 - Max concurrent sessions per partition: configurable (default 20)
+
+See also: [inference-routing.md](inference-routing.md), [memory-store.md](memory-store.md)

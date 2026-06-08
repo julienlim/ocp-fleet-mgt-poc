@@ -28,53 +28,71 @@
 
 10. **Health rollups** aggregate: API availability, critical alerts, failed operators, GitOps out-of-sync count, upgrade availability. Rollups refresh on interval and on demand.
 
+### Cluster Nervous System
+
+11. **PersonaPacks** (SRE Watchdog, Security Guardian, Cost Analyzer) MAY run always-on on enabled partitions; they maintain a **world model** and spawn Plans from anomalies (default `Draft`).
+
+12. Persona-proposed Plans MUST include anomaly ID, detection source, and confidence.
+
 ### Plan-First Agent Model
 
-11. All agent-initiated **mutations** flow through a **Plan** resource with states: `Draft` → `PendingApproval` → `Approved` → `Running` → `Succeeded` | `Failed` | `Cancelled` | `Expired`.
+13. All agent-initiated **mutations** flow through a **Plan** resource with states: `Draft` → `PendingApproval` → `Approved` → `Running` → `Succeeded` | `Failed` | `Cancelled` | `Expired`.
 
-12. **Troubleshoot** sessions default to read-only tools. Promoting to remediation creates a new Plan.
+14. **Troubleshoot** sessions default to read-only tools. Promoting to remediation creates a new Plan with **recovery strategy** derived from diagnosis.
 
-13. Plans include: title, description, steps, evidence references, blast-radius class (`low`|`medium`|`high`), affected cluster list, estimated duration, token budget consumed.
+15. Plans include: title, description, steps, evidence references, blast-radius class, **`riskScore`**, **`estimatedTokenCost`**, recovery strategy per healing step, affected clusters, duration, token consumed.
 
-14. **Simulation** (dry-run) when enabled must complete before `Approve` is enabled for `high` blast-radius plans.
+16. **Simulation** (dry-run) when enabled must complete before `Approve` is enabled for `high` blast-radius or `riskScore > 70`.
 
-15. **Policy pre-check** runs ACM and Gatekeeper evaluations against proposed manifests/actions; failures block approval.
+17. **Constitutional pre-check** and ACM/Gatekeeper policy evaluation run at admission and runtime; failures block approval.
 
-16. **Execution** applies only approved steps. Partial failure halts remaining steps unless `continueOnError` explicitly set in approved plan (default false for production partitions).
+18. **Execution** applies only approved steps. Partial failure halts remaining steps unless `continueOnError` explicitly set (default false for production).
+
+19. Operators MAY **pause**, **resume**, or **kill** in-flight AgentRuns via UI, CLI, API.
 
 ### Trust Layer
 
-17. **Audit events** are append-only for: transparency notice acceptance, session start/end, prompt submission (redacted storage), tool invocation, plan state change, approval/denial, execution step, token debit.
+20. **Audit events** are append-only and tamper-evident: transparency notice, session lifecycle, prompts (redacted), constitution decisions, tool calls, plan transitions, approvals, kills, executions, token debits, **reasoning trace** references.
 
-18. **Token metering** records per: user, team (from RBAC/group mapping), partition, model, plan/session.
+21. **Token metering** records per: user, team, partition, model route, persona, plan/session.
 
-19. **Transparency notices** display on first agent use per user per partition; version stored in audit.
+22. **Transparency notices** display on first agent use per user per partition; version stored in audit.
 
-20. **Export** produces signed bundles (JSON Lines + manifest) for date range and partition filters.
+23. **Export** produces signed bundles including trace manifest for date range and partition filters.
+
+### Memory and learning
+
+24. **Memory flywheel** stores episodic outcomes per partition (optional cross-partition with permeability). Retrieved patterns cited in traces.
+
+25. Skills MUST be **Agent Skills** format compatible; bundled in PersonaPacks with constitutions.
 
 ### Integrations (read/write boundaries)
 
-21. **ACM** is the source of truth for managed cluster registration and placement policies.
+26. **ACM** is the source of truth for managed cluster registration and placement policies.
 
-22. **OpenShift GitOps** provides application sync status; approved plans may create PRs or trigger sync per policy.
+27. **OpenShift GitOps** provides application sync status; approved plans may create PRs or trigger sync per policy.
 
-23. **OpenShift Pipelines** runs are correlated in troubleshoot evidence; approved plans may patch resources or trigger re-run.
+28. **OpenShift Pipelines** and **Developer Hub** runs are correlated in troubleshoot evidence; approved plans may patch resources or trigger re-run.
 
-24. **Red Hat Advanced Cluster Security** supplies vulnerability and runtime policy context; MVP read-only.
+29. **Red Hat Advanced Cluster Security** supplies vulnerability and runtime policy context.
 
-25. **OpenShift Lightspeed / Intelligent Assistant** supplies LLM inference and MCP patterns; Fleet Intelligence adds fleet scope and plan/audit envelope.
+30. **OpenShift Cost Management** supplies cost signals for Cost Analyzer proposals.
 
-26. **OLM operators** (Service Mesh, Carpenter, Serverless, Virt, etc.) are managed via approved plans referencing Subscription/CR changes—not direct unapproved API calls.
+31. **OADP** and **Migration Toolkit for OpenShift** provide backup/migration context for lifecycle skills.
+
+32. **OpenShift Lightspeed / Intelligent Assistant** supplies LLM inference and MCP patterns; Fleet Intelligence adds fleet scope, constitution, and plan/audit envelope.
+
+33. **OLM operators** (Service Mesh, Carpenter, Serverless, Virt, etc.) are managed via approved plans referencing Subscription/CR changes—not direct unapproved API calls.
 
 ### Deployment Constraints
 
-27. **Connected, disconnected, and air-gapped** hubs supported. No mandatory public internet for core inventory, plans, audit.
+34. **Connected, disconnected, and air-gapped** hubs supported. No mandatory public internet for core inventory, plans, audit.
 
-28. **Multi-tenant cloud** hubs enforce partition isolation at API and datastore layers.
+35. **Multi-tenant cloud** hubs enforce partition isolation at API and datastore layers.
 
-29. **Zero-downtime** application patterns are recommended via plans; platform upgrades use wave/canary semantics with halt on SLO regression.
+36. **Zero-downtime** application patterns are recommended via plans; platform upgrades use wave/canary semantics with halt on SLO regression.
 
-30. **FIPS mode** must be supported when hub cluster runs in FIPS mode.
+37. **FIPS mode** must be supported when hub cluster runs in FIPS mode.
 
 ## Configuration Surface
 
