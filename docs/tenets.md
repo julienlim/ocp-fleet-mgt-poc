@@ -1,24 +1,24 @@
 # OpenShift Fleet Intelligence — Product Tenets
 
-*One page. No more than four principles. These tenets resolve tradeoffs when requirements conflict.*
+*One page. Four principles. These tenets resolve tradeoffs when requirements conflict.*
 
 ---
 
 ## 1. Human sovereignty over fleet mutation
 
-**Every change that affects production fleet state requires an explicit human approval** (or a pre-authorized policy contract recorded in audit). Agents propose; people (or delegated policy engines with separation of duties) dispose. Autonomy increases only through documented guardrails—not by default. When in doubt, stop and show evidence.
+**Every destructive or production-impacting change requires explicit human approval** (or a pre-authorized, audited policy contract with separation of duties). Agents diagnose, propose, and simulate; people—or delegated policy engines with recorded bounds—dispose. Operators can **pause, inspect, or kill** any in-flight agent workflow at any time. When in doubt, halt and show evidence.
 
-## 2. One fleet truth, three surfaces, zero parity gaps
+## 2. Constitutional trust — policy before permission
 
-**UI, CLI, and API are peers.** If a capability exists in one surface, it exists in all with the same identifiers (plan ID, approval ID, audit event ID). Fleet inventory, health, and history are singular; surfaces are projections. No "console-only" shortcuts.
+**RBAC is necessary but not sufficient.** Every agent persona ships with a machine-readable **constitution** declaring what it may never do. An inline policy engine enforces constitutions at admission and runtime. Every action produces a tamper-evident audit event with **risk score**, **token cost estimate**, and **reasoning trace**. If it cannot be proven, it did not happen.
 
-## 3. Compliance and audit are features, not paperwork
+## 3. One fleet truth, three surfaces, zero parity gaps
 
-**If it is not logged, it did not happen.** AI prompts, context retrieval, plans, approvals, denials, tool calls, token usage, and executions are immutable, exportable, and retention-aware. Transparency notices and jurisdictional logging rules are first-class configuration. Security and legal reviewers are primary personas, not afterthoughts.
+**UI, CLI, and API are peers.** Fleet inventory, plans, approvals, audit IDs, and agent run state are singular; surfaces are projections. No console-only shortcuts. The same plan ID works in the OpenShift Console plugin, `oc fleet`, and REST API.
 
 ## 4. OpenShift-native, opt-in, complementary
 
-**Extend ACM and the OpenShift Console; do not fork them.** Fleet Intelligence is opt-in per scope, works across self-managed and managed OpenShift, all supported topologies, and non-agentic paths remain fully supported. Prefer platform operators, GitOps, and ACM policies over bespoke orchestration.
+**Extend Advanced Cluster Management and the OpenShift Console; do not fork them.** Fleet Intelligence is opt-in per partition, works across self-managed and managed OpenShift, all supported topologies and landing zones, and **non-agentic paths remain fully supported**. Prefer platform operators, OpenShift GitOps, OpenShift Pipelines, and ACM policies over bespoke orchestration.
 
 ---
 

@@ -1,17 +1,18 @@
 # UI Workflows & Trigger Points — Fleet Intelligence
 
 **Approach:** Agent-first, plan-first, **opt-in**, complementary to OpenShift Console and ACM  
-**UX inspiration:** Iterative agent panels (side-by-side context + plan), transparent reasoning, explicit approve/deny—without replacing existing navigation patterns.
+**UX inspiration:** Iterative agent panels (context + plan side-by-side), live cognition stream, keyboard-first controls—aligned with modern agent IDE patterns without replacing Console or ACM navigation.
 
 ---
 
-## Design principles (UI)
+## Design principles
 
-1. **Plans are the unit of work** — Not chat transcripts. Every session converges on a `Plan` card with diff, evidence, blast radius, and actions.
-2. **Console + ACM stay home** — Fleet Intelligence is a **dynamic plugin tab** and contextual **"Ask fleet"** entry points; deep links back to ACM Policies, GitOps Applications, Pipelines, ACS.
-3. **Same IDs everywhere** — Plan ID in URL `?plan=fi-abc123` deep-links to CLI/API.
-4. **Progressive disclosure** — Non-agentic tables and forms first; "Generate plan" promotes to agentic.
-5. **Compliance visible** — Transparency banner, token meter, audit link persistent in agent surfaces.
+1. **Plans are the unit of work** — Every session converges on a Plan card: diff, evidence, **risk score**, **estimated token cost**, recovery strategy.
+2. **Console + ACM stay home** — Fleet Intelligence is an **opt-in dynamic plugin** plus contextual **"Fleet action"** entry points; deep links to ACM Policies, GitOps, Pipelines, ACS, Cost Management.
+3. **Same IDs everywhere** — `?plan=fi-abc123` deep-links CLI/API/Console.
+4. **Progressive disclosure** — Non-agentic tables first; **Generate plan** promotes to agentic.
+5. **Compliance visible** — Transparency banner, token meter, constitution version, audit link on agent surfaces.
+6. **See agents think** — Live run panel streams tools, tokens/sec, latency; **Pause · Kill** always visible during runs.
 
 ---
 
@@ -19,19 +20,21 @@
 
 ```
 OpenShift Console
-├── [Existing] Home, Operators, Workloads, ...
-├── [Existing ACM] All Clusters, Policies, GitOps, ...
+├── [Existing] Home, Operators, Workloads, Virtualization, Serverless, ...
+├── [Existing ACM] All Clusters, Policies, GitOps, Applications, ...
 └── [Opt-in Plugin] Fleet Intelligence
-    ├── Overview (fleet health, partitions)
-    ├── Clusters (inventory)
-    ├── Plans (inbox: draft / pending approval / running / done)
+    ├── Overview (world model summary, persona status post-MVP)
+    ├── Clusters (inventory + landing zone)
+    ├── Plans (inbox: draft / pending / running / done)
+    ├── Runs (live cognition dashboard — active sessions)
     ├── Drift (GitOps)
     ├── Upgrades (waves)
-    ├── Audit & Usage (tokens, exports)
-    └── Settings (agent enablement, notices, quotas)
+    ├── Cost & Optimization (Cost Management rollup post-MVP)
+    ├── Audit & Usage (tokens, exports, traces)
+    └── Settings (personas, constitutions, quotas, notices)
 
 Contextual entry (any console page)
-└── "Fleet context" chip → spawns scoped plan (cluster/NS/workload)
+└── "Fleet action" → scoped plan (cluster/NS/workload/VM/KSVC)
 ```
 
 ---
@@ -40,13 +43,16 @@ Contextual entry (any console page)
 
 | Object | Purpose |
 |--------|---------|
-| `FleetPartition` | Scope boundary (tenant, env, region) |
-| `FleetCluster` | Inventory row + health |
-| `Plan` | Agent or human-authored change proposal |
+| `FleetPartition` | Scope boundary (tenant, env, landing zone) |
+| `FleetCluster` | Inventory row + health + topology |
+| `PersonaPack` | Always-on ensemble config (post-MVP GA) |
+| `Plan` | Change proposal with risk, tokens, recovery strategy |
+| `AgentRun` | Live session linked to Plan |
+| `ReasoningTrace` | Structured steps, rejected alternatives |
 | `Evidence` | Metric/log/event/GitOps/ACS attachment |
-| `Approval` | SoD-approved decision |
+| `Approval` | SoD decision |
 | `AuditEvent` | Immutable log entry |
-| `AgentSession` | Ephemeral thread linked 1:1 to Plan |
+| `MemoryEntry` | What-worked pattern citation |
 
 ---
 
@@ -55,12 +61,13 @@ Contextual entry (any console page)
 | Step | Surface | Trigger |
 |------|---------|---------|
 | Install operator | OLM / ACM | Admin installs `FleetIntelligence` CR |
-| Accept org notice | Console → Settings | First open Fleet tab |
-| Create partition | Settings | `Add partition` |
-| Enable agents | Partition toggle | `Agentic mode: off → propose-only` |
-| Assign RBAC | Settings / ACM | Map IdP groups to fleet roles |
+| Accept org notice | Settings | First open Fleet tab |
+| Review default constitution | Settings | Constitution viewer (read-only MVP) |
+| Create partition | Settings | `Add partition` + landing zone label |
+| Enable agents | Partition toggle | `Agentic: off → propose-only` |
+| Assign RBAC | Settings / ACM | IdP groups → fleet roles including `fleet-kill` |
 
-**Non-agentic path:** Use inventory and drift only; agent toggles remain off.
+**Non-agentic path:** Inventory, drift, audit export without agent toggles.
 
 ---
 
@@ -72,145 +79,140 @@ sequenceDiagram
   participant UI as Fleet Overview
   participant A as Agent
   participant P as Plan
+  participant R as Runs Panel
 
-  U->>UI: Opens Fleet tab (trigger: navigation)
-  UI->>U: Shows health rollup, burn SLOs
-  U->>UI: Clicks "Investigate degradation"
-  UI->>A: Start troubleshoot session (scoped partition)
-  A->>P: Creates Plan (read-only tools)
-  P->>U: Evidence list + hypothesis
-  U->>UI: Optional "Promote to remediation plan"
+  U->>UI: Opens Fleet tab
+  UI->>U: Health rollup, cost anomalies (post-MVP)
+  U->>UI: Investigate degradation
+  UI->>A: Start troubleshoot (partition scope)
+  A->>R: Live stream tools/tokens
+  A->>P: Plan Draft + risk + token estimate
+  P->>U: Evidence + recovery strategy options
+  U->>R: Optional Pause / Kill
 ```
 
-**Trigger points:**
-- Navigation to Fleet → Overview
-- Alert webhook → deep link `?trigger=alert&id=...` (opens Plan draft)
-- ACM cluster row action → **Open in Fleet Intelligence**
-- CLI `oc fleet investigate --clusters a,b` → UI opens same plan ID
+**Triggers:** Fleet Overview nav · alert webhook `?trigger=alert` · ACM row **Open in Fleet** · `oc fleet investigate`
 
 ---
 
-## Workflow 3: Agentic troubleshoot (read-first)
+## Workflow 3: Live agent run (cognition dashboard)
 
-| Phase | UI behavior |
-|-------|-------------|
-| Intake | User selects clusters, time range, symptoms; or pastes incident ID |
-| Gather | Side panel streams tool progress ("Checking GitOps sync…") |
-| Propose | Plan card: hypothesis, confidence, evidence citations (click to expand) |
-| Branch | **Approve remediation** (new plan) · **Export PDF** · **Share link** · **Deny** |
+| Element | Behavior |
+|---------|----------|
+| Run header | Plan ID, persona/skill, partition, constitution version |
+| Tool graph | Nodes = tools; edges = sequence; color = latency |
+| Token ticker | Input/output/sec; budget bar |
+| Reasoning steps | Structured steps; expand for rejected alternatives |
+| Controls | **Pause** · **Inspect snapshot** · **Resume** · **Kill** (confirm dialog) |
 
-**Triggers:**
-- Overview "Investigate"
-- Cluster detail "Troubleshoot"
-- Pipeline run failure banner → "Correlate in fleet"
-- ACS high-severity → "View fleet impact" (read-only plan)
+**Triggers:** Auto-open when session starts · Runs nav · `oc fleet runs watch`
 
-**Failure UX:** Tool timeout → partial evidence + retry; policy deny → inline violation with doc link.
+**Kill UX:** Confirm shows blast radius + steps already executed; audit reason required.
 
 ---
 
-## Workflow 4: Upgrade waves (plan → approve → execute)
+## Workflow 4: Agentic troubleshoot → remediate
 
-| Step | Actor | UI |
-|------|-------|-----|
-| Request plan | SRE | Upgrades → "Plan upgrade to 4.XX" |
-| Review waves | SRE + lead | Wave table: canaries, skew warnings, maintenance window |
-| Simulate | System | Dry-run results per cluster |
-| Approve wave | Approver | Inbox → Approve wave 1 (SoD if configured) |
-| Execute | System | Progress bar per cluster; halt button |
-| Complete | System | Audit auto-linked; rollback offer if failed |
+| Phase | UI |
+|-------|-----|
+| Intake | Select clusters, time range, symptoms; attach alert |
+| Gather | Live panel streams read tools |
+| Propose | Hypothesis plan; risk + tokens |
+| Promote | **Create remediation plan** → recovery strategy wizard (`contain` / `restore` / `remediate`) |
+| Approve | Inbox SoD flow |
 
-**Triggers:**
-- Upgrades nav
-- Scheduled maintenance calendar integration
-- API/CLI scheduled job
-
-**Non-agentic:** Manual wave builder form (drag clusters to waves) without LLM.
+**Triggers:** Overview Investigate · Cluster Troubleshoot · Pipeline failure **Correlate in fleet** · ACS **Fleet impact**
 
 ---
 
-## Workflow 5: GitOps drift → remediation plan
+## Workflow 5: Upgrade waves
 
 | Step | UI |
 |------|-----|
-| Drift scan results | Table: cluster × app × revision |
-| Select rows | Checkbox multi-select |
-| Generate plan | Agent proposes PR bundle or sync (policy-limited) |
-| Diff review | Side-by-side manifest diff (per cluster) |
-| Approve | Opens PR or triggers sync job |
-| Track | Plan status links to PR URL |
+| Request | Target version; agent or manual wave builder |
+| Review | Waves, canaries, skew warnings, **risk score**, rollback steps |
+| Simulate | Dry-run gate for high risk |
+| Approve wave | Inbox |
+| Execute | Per-cluster progress; **Halt wave** button |
+| Complete | Trace + audit; offer rollback plan on failure |
 
-**Triggers:**
-- Drift nav scheduled scan
-- GitOps OutOfSync metric
-- `oc fleet drift report`
+**Non-agentic:** Drag-drop wave builder without LLM.
 
 ---
 
-## Workflow 6: Security remediation proposal
+## Workflow 6: GitOps drift → self-heal
 
 | Step | UI |
 |------|-----|
-| ACS context panel | Embedded summary (not replacing ACS UI) |
-| Agent plan | Ranked mitigations with risk score |
-| SoD approval | Security role approves; platform role executes |
-| Execute | Writes only through approved plan steps |
-
-**Triggers:**
-- ACS deep link with `fleetPlanTemplate=acs-cve`
-- Critical CVE webhook
+| Drift table | cluster × app × revision |
+| Generate plan | Agent or template PR plan |
+| Review | Diff per cluster; memory citation if repeat |
+| Approve | PR or sync per constitution |
+| Track | PR URL in plan status |
 
 ---
 
-## Workflow 7: Approval inbox (approver persona)
-
-**Fleet → Plans → Pending**
-
-- Columns: ID, title, partition, blast radius, requester, age, token cost est.
-- Actions: Approve · Deny · Request changes · Delegate
-- Bulk deny for stale plans
-
-**Triggers:**
-- Notification (email/webhook) on plan submit
-- Approver CLI: `oc fleet approve fi-abc123`
-
----
-
-## Workflow 8: Audit & token usage (compliance)
+## Workflow 7: Cost optimization (strength, post-MVP GA)
 
 | Step | UI |
 |------|-----|
-| Usage dashboard | Tokens by team/partition/model; budget bars |
-| Audit search | Filter: user, plan, cluster, action type, AI vs human |
-| Export | Date range → signed bundle download |
-| Transparency | Notice version history per user |
+| Cost rollup | OpenShift Cost Management signals by landing zone |
+| Recommendations | Idle nodes, PVCs, Serverless concurrency |
+| Plan | Savings estimate, risk, Carpenter steps |
+| Approve | FinOps + platform SoD (configurable) |
 
-**Triggers:**
-- Audit nav
-- Quarterly calendar reminder (configurable)
-- API compliance job
+**MVP:** Read-only cost hints on Overview; full workflow post-MVP.
 
 ---
 
-## Workflow 9: Developer delivery (containers / VM / Serverless)
+## Workflow 8: Security remediation
 
-| Context | Entry trigger | Plan output |
-|---------|-----------------|-------------|
-| Deployment failing | Workloads → Deployment → Fleet action | Capacity / quota fix |
-| VM not scheduling | Virtualization → VM → Fleet action | Node capacity plan |
-| KSVC not scaling | Serverless → Service → Fleet action | Concurrency/autoscaler plan |
-
-**UX:** Same Plan component; workload type badge on card.
+| Step | UI |
+|------|-----|
+| ACS summary | Embedded finding context |
+| Plan | Ranked mitigations + risk |
+| SoD | Security approves; platform executes |
+| Trace | Proof artifacts post-apply |
 
 ---
 
-## Workflow 10: Settings & opt-out
+## Workflow 9: Approval inbox
 
-- Partition-level agent toggle
-- Model endpoint config (connected / disconnected)
-- Quota caps per team
-- Re-show transparency notice
-- **Disable plugin** (removes tab; CR remains)
+**Plans → Pending** — Columns: ID, title, partition, **risk**, **est. tokens**, blast radius, requester, recovery class.
+
+Actions: Approve · Deny · Request changes · **Open live run** (if still drafting)
+
+---
+
+## Workflow 10: Audit, traces, tokens (compliance)
+
+| Step | UI |
+|------|-----|
+| Usage | Tokens by team/partition/model |
+| Trace search | Filter: considered-delete, memory-influenced, high-risk |
+| Export | Signed bundle |
+| Transparency | Notice version per user |
+
+---
+
+## Workflow 11: Developer delivery (containers / VM / Serverless)
+
+| Context | Trigger | Plan output |
+|---------|---------|-------------|
+| Deployment | Workloads → Fleet action | Quota/capacity |
+| VM | Virtualization → Fleet action | Node scheduling |
+| KSVC | Serverless → Fleet action | Concurrency tuning |
+| Pipeline | Developer Hub / Pipelines link | Promotion fix |
+
+---
+
+## Workflow 12: Memory & playbooks (post-MVP GA)
+
+| Step | UI |
+|------|-----|
+| Memory browser | Episodic entries with outcome labels |
+| Promote playbook | Certify successful plan as template |
+| Persona config | Enable proactive threshold |
 
 ---
 
@@ -219,68 +221,68 @@ sequenceDiagram
 | Category | Trigger | Default mode |
 |----------|---------|--------------|
 | Navigation | Open Fleet tab | Non-agentic overview |
-| Health | SLO burn / operator degraded | Suggest investigate |
-| Alert | Platform alert fired | Deep link plan draft |
-| GitOps | Application OutOfSync | Drift row highlight |
-| Pipeline | Run failed | Correlate action |
-| ACS | Critical CVE | Fleet impact view |
-| Upgrade | New channel available | Upgrade advisory badge |
-| Schedule | Maintenance window open | Wave execute enabled |
-| CLI/API | Automation creates plan | UI inbox sync |
-| Policy | Violation on plan submit | Block approve |
-| Quota | Token budget exceeded | Block new agent sessions |
+| Persona (GA) | Anomaly detected | Draft proposal |
+| Health | SLO burn | Suggest investigate |
+| Alert | Platform alert | Deep link plan |
+| GitOps | OutOfSync | Drift highlight |
+| Pipeline | Run failed | Correlate |
+| ACS | Critical CVE | Fleet impact |
+| Cost | Budget anomaly | Cost card (GA) |
+| Upgrade | Channel available | Advisory badge |
+| Schedule | Maintenance window | Execute enabled |
+| CLI/API | Automation | Inbox sync |
+| Policy | Constitution deny | Block + rule link |
+| Quota | Token exceeded | Block session |
+| Operator | User kill | Cancel run |
 
 ---
 
-## Agent-first interaction pattern (UI component)
+## Agent-first layout (Console component)
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ Fleet Intelligence          [Partition ▼]  [Tokens: 12%]   │
-├──────────────────────────┬──────────────────────────────────┤
-│ Context & evidence       │ Plan: fi-abc123  [Pending]        │
-│ • Cluster-a logs         │ Title: Remediate drift (12 apps)  │
-│ • GitOps diff            │ Blast: Low | Partition: nonprod   │
-│ • ACS: 3 images          │ ┌─────────────────────────────┐  │
-│ [Add attachment]         │ │ Step 1: Open PR ...         │  │
-│                          │ │ Step 2: ...                 │  │
-│ Agent thread (optional)  │ └─────────────────────────────┘  │
-│ User: "exclude cluster-x"│ [Deny] [Request changes] [Approve]│
-└──────────────────────────┴──────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ Fleet Intelligence    [Partition ▼]  [Constitution v3] [Tok 12%] │
+├─────────────────────────┬────────────────────────────────────────┤
+│ Live run (AgentRun)     │ Plan: fi-abc123  Risk: 42  ~8.2k tok   │
+│ ● query metrics         │ Recovery: contain → remediate          │
+│ ● gitops status         │ ┌──────────────────────────────────┐   │
+│ ○ pipelines logs        │ │ Step 1: NetworkPolicy quarantine │   │
+│ Tokens: 1.2k  $0.04     │ │ Step 2: Bump image via PR        │   │
+│ [Pause] [Kill]          │ └──────────────────────────────────┘   │
+├─────────────────────────┤ Memory: mem-017 (prior CVE fix)        │
+│ Evidence & thread       │ [Deny] [Request changes] [Approve]     │
+└─────────────────────────┴────────────────────────────────────────┘
 ```
 
-Chat refines the **plan**, not the executor. Executing always goes through approval (unless pre-authorized policy contract displayed in Settings).
+Chat refines the **plan**; execution requires approval. Constitution violations show inline with rule ID.
 
 ---
 
-## ACM & Console integration map
+## ACM & Console integration
 
-| Existing surface | Fleet Intelligence relationship |
-|------------------|-----------------------------------|
-| ACM All Clusters | Row action → Fleet cluster detail |
-| ACM Policies | Plan pre-check violations link here |
-| ACM GitOps | Drift source; return link after plan |
-| OpenShift Console Workloads | Contextual Fleet action |
-| OpenShift Pipelines | Run correlation trigger |
-| ACS | Vulnerability context import |
-
----
-
-## CLI / API parity notes for UI
-
-Every button maps to:
-- `oc fleet <verb>` equivalent
-- `POST/GET /apis/fleet.openshift.io/v1alpha1/...`
-
-UI displays CLI snippet on plan card for copy-paste automation.
+| Surface | Relationship |
+|---------|--------------|
+| ACM All Clusters | Row → Fleet detail |
+| ACM Policies | Pre-check violations link |
+| ACM GitOps | Drift source |
+| Cost Management | Cost rollup (GA) |
+| Pipelines / Developer Hub | Failure correlation |
+| ACS | Finding import |
 
 ---
 
-## Accessibility & zero-downtime messaging
+## CLI / API parity
 
-- Long-running plans show live progress WebSocket
-- Approve button disabled until dry-run complete (when configured)
-- Rollback steps visible before approve for upgrade/mutation plans
+Every UI action maps to `oc fleet` and `fleet.openshift.io/v1alpha1`. Plan cards show copy-paste CLI snippet.
+
+---
+
+## Accessibility & zero-downtime
+
+- WebSocket progress for long plans
+- Approve disabled until dry-run completes (high risk)
+- Rollback steps visible pre-approve
+- Keyboard: `k` kill, `p` pause when Runs panel focused
 
 ---
 
