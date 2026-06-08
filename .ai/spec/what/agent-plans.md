@@ -39,17 +39,29 @@
 
 11. **Blast radius** computed from affected cluster count, namespace scope, and action class; `high` requires simulation.
 
-12. Plans must cite **Evidence** IDs for troubleshoot hypotheses (minimum 1 for approval of remediate plans).
+12. Every plan MUST include **`riskScore` (0–100)** with factors and **`estimatedTokenCost`** before `PendingApproval`.
+
+13. Healing plans MUST declare **`recoveryStrategy`** per step: `contain`, `restore`, `remediate`, or `optimize`.
+
+14. Plans must cite **Evidence** IDs for troubleshoot hypotheses (minimum 1 for approval of remediate plans).
 
 ### Execution
 
-13. Executor runs on hub with **delegated credentials** to managed clusters per ACM cluster-admin or scoped RBAC.
+15. Executor runs on hub with **delegated credentials** to managed clusters per ACM cluster-admin or scoped RBAC.
 
-14. **Zero-downtime** steps declare `maxUnavailable` strategy; executor validates before apply.
+16. **Zero-downtime** steps declare `maxUnavailable` strategy; executor validates before apply.
 
-15. Failed step with `haltOnError=true` (default) sets plan `Failed` and records partial audit trail.
+17. Failed step with `haltOnError=true` (default) sets plan `Failed` and records partial audit trail.
 
-16. **Rollback** steps run automatically on failure when `autoRollback=true` in plan spec and policy allows.
+18. **Rollback** steps run automatically on failure when `autoRollback=true` in plan spec and policy allows.
+
+### Interrupt controls
+
+19. **Pause** freezes tool dispatch; state `Paused`; resumable with same session ID.
+
+20. **Kill** terminates session; plan → `Cancelled`; audit records `killedBy` and reason; available via UI, CLI, API.
+
+21. **Destructive steps** (delete, decommission, data volume removal) MUST always require human approval; constitution `never` rules cannot be overridden by auto-approve.
 
 ## Acceptance Scenarios
 

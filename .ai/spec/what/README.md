@@ -14,6 +14,13 @@ These specs define **what** Red Hat OpenShift Fleet Intelligence must do—testa
 | [integrations.md](integrations.md) | ACM, GitOps, Pipelines, ACS, operators, workloads |
 | [security.md](security.md) | RBAC, SoD, policy gates, redaction, disconnected |
 | [observability-ops.md](observability-ops.md) | SLO, drift, upgrade, capacity, troubleshoot behaviors |
+| [cluster-nervous-system.md](cluster-nervous-system.md) | Always-on personas, world model, anticipatory proposals |
+| [constitutional-trust.md](constitutional-trust.md) | Agent constitutions, risk scores, policy engine |
+| [agent-observability.md](agent-observability.md) | Live cognition dashboard, pause/kill controls |
+| [memory-flywheel.md](memory-flywheel.md) | Cross-run learning, playbooks, pattern memory |
+| [interpretability.md](interpretability.md) | Reasoning traces, replay, proof artifacts |
+| [skills-personas.md](skills-personas.md) | Agent Skills format, PersonaPacks, domain catalog |
+| [fleet-federation.md](fleet-federation.md) | Cross-hub coordination, memory permeability |
 
 ## How to Use
 

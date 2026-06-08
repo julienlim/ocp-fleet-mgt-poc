@@ -11,6 +11,11 @@ These specs describe **how** Fleet Intelligence is structured—components, data
 | [agent-orchestrator.md](agent-orchestrator.md) | Agent runtime, MCP gateway, plan engine |
 | [console-cli.md](console-cli.md) | Dynamic plugin, CLI plugin, parity layer |
 | [data-stores.md](data-stores.md) | Inventory cache, plan store, audit ledger |
+| [inference-routing.md](inference-routing.md) | Model routing, token budgets, cold-start pools |
+| [memory-store.md](memory-store.md) | Flywheel storage, retrieval, retention |
+| [agent-runtime.md](agent-runtime.md) | IA integration, MCP servers, skills pipeline |
+| [execution-engine.md](execution-engine.md) | Plan executor, rollback, wave runner |
+| [ui-architecture.md](ui-architecture.md) | Console plugin, live run dashboard, parity layer |
 
 ## When to Read
 
